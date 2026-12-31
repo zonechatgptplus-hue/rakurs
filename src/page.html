@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ракурс</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Mont;src:url(data:font/woff;base64,@@FONT@@) format('woff');font-weight:500 900}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.4 Mont,Montserrat,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+[data-hall="0"]{--ink:#12352f;--pap:#f3f6e6;--acc:#d43f22;--on:#fff6e8;--bg:#a9cbbd;--dim:#12352f2e;color-scheme:light}
+[data-hall="1"]{--ink:#3a130c;--pap:#ffeacf;--acc:#1b5650;--on:#ffeccd;--bg:#d58a62;--dim:#3a130c2e;color-scheme:light}
+[data-hall="2"]{--ink:#f4e8ff;--pap:#2b1139;--acc:#c8ff3e;--on:#1b0727;--bg:#3d1650;--dim:#f4e8ff2e;color-scheme:dark}
+[data-hall="3"]{--ink:#0c3550;--pap:#f2fbff;--acc:#d9531a;--on:#fff6ee;--bg:#a6d3e8;--dim:#0c35502e;color-scheme:light}
+[data-hall="4"]{--ink:#4a2410;--pap:#fff0d2;--acc:#0f7f7a;--on:#fff6df;--bg:#e3b670;--dim:#4a24102e;color-scheme:light}
+[data-hall="5"]{--ink:#f3f7ff;--pap:#173a80;--acc:#ffc23d;--on:#1a2b57;--bg:#2857b4;--dim:#f3f7ff2e;color-scheme:dark}
+[data-hall="6"]{--ink:#1c1d1f;--pap:#fff3c4;--acc:#1d2024;--on:#ffd54a;--bg:#e3b02c;--dim:#1c1d1f2e;color-scheme:light}
+[data-hall="7"]{--ink:#3a0a4a;--pap:#ffe9f3;--acc:#8a1fb0;--on:#ffffff;--bg:#ee82b8;--dim:#3a0a4a2e;color-scheme:light}
+[data-hall="8"]{--ink:#ffe6d3;--pap:#2e0f0b;--acc:#ff7a2e;--on:#2a0a05;--bg:#4a1710;--dim:#ffe6d32e;color-scheme:dark}
+[data-hall="9"]{--ink:#e8eeff;--pap:#161c42;--acc:#4fe0ff;--on:#06102a;--bg:#1f2856;--dim:#e8eeff2e;color-scheme:dark}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:disabled{cursor:default}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+// Телеграм: раскрыть на весь экран и не дать свайпу вниз закрыть игру. В обычном браузере ничего не делает
+function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t.platform==='unknown')return;try{t.ready();t.expand();t.disableVerticalSwipes&&t.disableVerticalSwipes()}catch(e){}}
+</script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="tgInit()"></script>
+</head>
+<body data-hall="0" data-st="home" data-ov="home">
+<canvas id="cv"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pin" viewBox="0 0 24 60"><path d="M8 58C5 50 2.500 45 2.500 38.500 2.500 30 8.600 26 8.600 19 8.600 15.500 7 12.600 7 9 7 4.600 9 2 12 2s5 2.600 5 7c0 3.600-1.600 6.500-1.600 10 0 7 6.100 11 6.100 19.500C21.500 45 19 50 16 58Z"/></symbol></svg>
+
+<style>
+.bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:760px;margin:auto;transition:opacity .25s;pointer-events:none}
+.bar>*{pointer-events:auto}
+#top{top:0}#bot{bottom:0;padding-bottom:22px;justify-content:space-between}
+.ic{width:48px;height:48px;border-radius:50%;background:var(--pap);display:grid;place-items:center;flex:none}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=false] .w{display:none}.ic:not([aria-pressed=false]) .x{display:none}
+#ttl{flex:1;text-align:center;pointer-events:none;line-height:1.15}
+#ttl{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}#hN{display:block;font-weight:800;font-size:19px}#hH{font-size:13px;font-weight:600;opacity:.75}
+#stp{position:fixed;top:72px;left:0;right:0;text-align:center;font-weight:700;font-size:14px;pointer-events:none}
+.sd{display:grid;justify-items:center;gap:5px;width:84px;font-size:13px;font-weight:700;color:var(--lb,var(--ink))}
+.sd:disabled{opacity:.38}
+#bGo{height:64px;padding:0 34px;border-radius:32px;background:var(--acc);color:var(--on);font-weight:800;font-size:20px;box-shadow:0 5px 0 color-mix(in srgb,var(--acc),#000 32%);transition:transform .08s,box-shadow .08s,opacity .2s}
+#bGo:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc),#000 32%)}#bGo:disabled{opacity:0;pointer-events:none}
+#tip{position:fixed;left:20px;right:20px;bottom:128px;margin:auto;width:fit-content;max-width:340px;padding:10px 16px;border-radius:14px;background:var(--pap);font-weight:600;font-size:15px;line-height:1.3;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
+#tip.on{opacity:1;transform:none}
+#dial{position:fixed;right:14px;top:78px;width:104px;display:none;text-align:center;font-size:13px;font-weight:700;line-height:1.15;pointer-events:none}
+#dial.on{display:block}#dial svg{display:block;width:104px;height:104px}
+#dial .p{fill:var(--pap)}#dial .c{fill:var(--ink)}#dial #ring{fill:none;stroke:var(--acc);stroke-width:5}#dial.hit #ring{stroke-width:9}
+body[data-ov=home] .play,body[data-ov=sheet] .play,body[data-ov=card] .play{opacity:0;pointer-events:none}
+body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play *{pointer-events:none}
+</style>
+<header id="top" class="bar play">
+ <button class="ic" id="bMenu" aria-label="В меню"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <div id="ttl"><span id="hN"></span><span id="hH"></span></div>
+ <button class="ic" id="bSnd" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+</header>
+<div id="stp" class="play"></div>
+<div id="dial" class="play"><svg viewBox="-52 -52 104 104"><circle class="p" r="50"/><circle class="c" r="5"/><circle id="ring" r="11"/></svg>Тяни кольцо к точке</div>
+<div id="tip" class="play" role="status"></div>
+<footer id="bot" class="bar play">
+ <button class="sd" id="bHint"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/></svg></span>Подсказка</button>
+ <button id="bGo">Бросить</button>
+ <button class="sd" id="bRe"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 107-7H7M10 2L7 5l3 3"/></svg></span>Заново</button>
+</footer>
+
+<style>
+.ov{position:fixed;inset:0;display:none}.ov.on{display:flex}
+#home{flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(28px,7vh,70px) 20px 26px;pointer-events:none}
+#mark{--k:0;position:relative;margin:0 auto;width:max-content;font-weight:900;font-size:clamp(56px,17.500vw,112px);line-height:1;letter-spacing:-.035em}
+#mark span{display:block;transform:translateX(calc(var(--k)*-9vw))}#mark span+span{position:absolute;inset:0;transform:translateX(calc(var(--k)*6vw))}#mark span+span+span{transform:translateX(calc(var(--k)*-3vw))}
+#mark span:nth-child(1){clip-path:inset(-10% -9% 63.500% -9%)}#mark span:nth-child(2){clip-path:inset(36% -9% 40% -9%)}#mark span:nth-child(3){clip-path:inset(59.500% -9% -14% -9%)}
+#home p{margin:8px 0 0;text-align:center;font-weight:600;font-size:17px}
+.stack{display:grid;gap:10px;width:min(100%,360px);pointer-events:auto}
+.big{min-height:66px;border-radius:33px;background:var(--acc);color:var(--on);font-weight:800;font-size:22px;line-height:1.1;box-shadow:0 5px 0 color-mix(in srgb,var(--acc),#000 32%)}
+.big small{display:block;font-weight:600;font-size:13px;opacity:.9;margin-top:3px}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc),#000 32%)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sec{min-height:52px;border-radius:26px;background:var(--pap);font-weight:700;font-size:15px;padding:0 10px}
+#home footer{text-align:center;font-size:13px;font-weight:700;margin-top:4px}
+</style>
+<main id="home" class="ov on">
+ <div><h1 id="mark" aria-label="Ракурс"><span>Ракурс</span><span aria-hidden="true">Ракурс</span><span aria-hidden="true">Ракурс</span></h1><p>Чего не видно, того нет</p></div>
+ <div class="stack"><button class="big" id="bPlay">Играть<small id="pS"></small></button><button class="sec" id="bLv">Все главы</button><footer>PVRVDISE</footer></div>
+</main>
+
+<style>
+#sheet{background:var(--pap);flex-direction:column;overflow-y:auto;touch-action:pan-y;padding:0 16px 28px;z-index:3}
+#sheet>div{width:min(100%,620px);margin:0 auto}
+#sheet header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px;position:sticky;top:0;background:var(--pap);z-index:1}
+#sheet h2{margin:0;font-weight:900;font-size:30px;letter-spacing:-.02em}
+[data-hall="7"]{--lb:#ffe9f3}
+#sheet section{border-radius:20px;padding:0 12px 14px;margin-top:14px;background:var(--bg);color:var(--ink);overflow:hidden;scroll-margin-top:72px}
+.th{display:block;width:calc(100% + 24px);margin:0 -12px;aspect-ratio:560/190}
+#sheet h3{margin:12px 2px 10px;font-weight:800;font-size:21px;line-height:1.2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}#sheet h3 span{font-size:14px;font-weight:600}
+.fr{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.fr button{aspect-ratio:1/1.080;border-radius:10px;background:var(--pap);color:var(--ink);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.fr b{flex:1;display:grid;place-items:center;font-weight:800;font-size:21px}
+.fr i{display:flex;justify-content:center;gap:3px;padding:5px 0;border-top:2px solid var(--dim)}
+.fr svg{height:17px;width:7px;fill:currentColor;opacity:.2}.fr svg.y{opacity:1;fill:var(--acc)}
+.lock .th{filter:grayscale(.3) brightness(.62)}.lock{position:relative}.lk{position:absolute;left:50%;top:0;width:46px;margin-left:-23px;aspect-ratio:1;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:translateY(calc((min(100vw - 32px,620px)*190/560 - 46px)/2))}.lock h3{margin-bottom:0}
+#card{align-items:flex-end;justify-content:center;pointer-events:none}
+#card>div{pointer-events:auto;width:min(100%,480px);background:var(--pap);border-radius:26px 26px 0 0;padding:20px 20px 24px;text-align:center;animation:up .32s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes up{from{transform:translateY(60%);opacity:0}}
+#cT{margin:0;font-weight:900;font-size:36px;line-height:1.05;letter-spacing:-.02em}
+#card p{margin:4px 0 0;font-weight:600;font-size:16px}#cU{color:var(--acc);font-weight:800!important}#cU:empty{display:none}
+#cP{display:flex;justify-content:center;gap:16px;margin:12px 0 16px}#cP svg{height:62px;width:25px;fill:var(--dim)}#cP svg.y{fill:var(--acc);animation:pop .4s calc(var(--i)*.13s) backwards cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+#card .big{width:100%;margin-bottom:12px}#card .sec{box-shadow:inset 0 0 0 2px var(--dim)}
+@media(max-height:560px){#home p,#home footer{display:none}#mark{font-size:54px}#cP svg{height:40px}}
+</style>
+<div id="sheet" class="ov"><div><header><h2>Главы</h2><button class="ic" id="sX" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="halls"></div></div></div>
+<div id="card" class="ov" role="dialog" aria-labelledby="cT"><div><h2 id="cT"></h2><p id="cS"></p><p id="cU"></p><div id="cP" role="img"></div><button class="big" id="cN">Дальше</button><div class="two"><button class="sec" id="cR">Ещё раз</button><button class="sec" id="cL">Все главы</button></div></div></div>
+
+<script>
+{
+@@JS@@
+}
+</script>
+</body>
+</html>
