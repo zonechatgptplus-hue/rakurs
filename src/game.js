@@ -125,7 +125,7 @@ function frame(dt){const lv=G.lv,b=G.b;G.T+=dt;const home=G.st==='home';
 
 function draw1(c,dt){const lv=G.lv,b=G.b,az=G.view[0]*DEG,R=[Math.cos(az),0,-Math.sin(az)],U=cross(c,R),W0=cv.clientWidth,H0=cv.clientHeight,home=G.st==='home',el=G.view[1]*DEG;
   // масштаб держим ровным, чтобы глаз не сбивался, а за шаром едем мягко
-  const top=G.shop?58:home?H0*.27:86,bot=G.st==='edit'?330:G.shop?H0*.57:home?Math.min(H0*.42,340):G.st==='won'?330:150,fw=Math.max(80,W0-24),fh=Math.max(80,H0-top-bot);
+  const top=G.shop?58:home?H0*.27:86,bot=G.st==='edit'?330:G.shop?H0*.57:home?G.hb??=document.querySelector('#home .stack').offsetHeight+44:G.st==='won'?330:150,fw=Math.max(80,W0-24),fh=Math.max(80,H0-top-bot);
   let s=clamp(Math.min(fw/(lv.rh*(home?1.5:1.87)),fh/(lv.rh*1.25+lv.hy*1.5+(G.shop?.6:1))),12,G.shop?90:58)*(home&&!G.shop?1.3:1),q=lv.mid,k=0;if(!home)s*=G.zm;
   if(!home&&(G.st==='roll'||G.S)){if(G.S){s=clamp(66*Math.min(1.4,W0/390),s,s*3);q=lv.pp[0];k=.9}else{const s2=Math.max(s,31);k=clamp(1-s/s2,0,1)*1.6+.12;k=Math.min(k,.9);s=s2;const w=clamp(lv.rh/9-.4,.62,.9);q=b.K[1]>lv.lo-1?add(mul(b.K,w),mul(lv.pp[0],1-w)):G.lq||lv.mid;G.lq=q}}
   const m=lv.mid,cx=lerp(dot(m,R),dot(q,R),k),cy=lerp(dot(m,U),dot(q,U)+(G.S?.2:0),k)+(top-bot)/2/s,e=G.jump?1:1-Math.exp(-5*dt),e2=G.jump||(G.st==='wait'||home)?1:1-Math.exp(-7*dt);G.jump=false;
@@ -213,7 +213,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>loc
 const redraw=()=>{const dt=0;draw1(camv(G.view),dt)};
 let last=0,slow=0,cnt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!document.hidden&&!IDENT.on){frame(dt);cnt++;if(dt>.026)slow++;if(cnt>=80){if(slow>46&&QK>.5)QK=QK>.8?.75:.55;cnt=slow=0}}requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({r:G.st==='home'||!G.ref||G.ref.day||G.ref.my?null:G.ref}));
-window.addEventListener?.('resize',()=>{for(const k in TH)delete TH[k]});
+window.addEventListener?.('resize',()=>{G.hb=null;for(const k in TH)delete TH[k]});
 let linked=false;addEventListener('hashchange',()=>{const L=fromLink();if(L)playMy(L)});
 function boot(d){myLoad();wireEdit();coins();goHome();const mine=fromLink();if(mine){linked=true;playMy(mine)}if(window.tgOn)CLOUD.up();else addEventListener('tg-ready',()=>CLOUD.up());const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
   // заставка: игра под ней стоит и трогается, когда шар открывает экран
