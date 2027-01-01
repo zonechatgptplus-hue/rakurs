@@ -29,7 +29,7 @@ button:disabled{cursor:default}
 </style>
 <script>
 // Телеграм: раскрыть на весь экран и не дать свайпу вниз закрыть игру. В обычном браузере ничего не делает
-function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t.platform==='unknown')return;try{t.ready();t.expand();t.disableVerticalSwipes&&t.disableVerticalSwipes()}catch(e){}}
+function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t.platform==='unknown')return;try{t.ready();t.expand();t.disableVerticalSwipes&&t.disableVerticalSwipes()}catch(e){}window.tgOn=true;dispatchEvent(new Event('tg-ready'))}
 </script>
 <script async src="https://telegram.org/js/telegram-web-app.js" onload="tgInit()"></script>
 </head>

@@ -29,7 +29,7 @@ button:disabled{cursor:default}
 </style>
 <script>
 // Телеграм: раскрыть на весь экран и не дать свайпу вниз закрыть игру. В обычном браузере ничего не делает
-function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t.platform==='unknown')return;try{t.ready();t.expand();t.disableVerticalSwipes&&t.disableVerticalSwipes()}catch(e){}}
+function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t.platform==='unknown')return;try{t.ready();t.expand();t.disableVerticalSwipes&&t.disableVerticalSwipes()}catch(e){}window.tgOn=true;dispatchEvent(new Event('tg-ready'))}
 </script>
 <script async src="https://telegram.org/js/telegram-web-app.js" onload="tgInit()"></script>
 </head>
@@ -831,14 +831,29 @@ const IDENT=(()=>{
   return{start,draw,mount,layout,times:{TA,TB,TL,TO,END},get on(){return run&&!opened}}})();
 
 // ───────── Игра
-const $=i=>document.getElementById(i),KEY='rakurs.v2',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let SV={v:2,done:{},cur:[0,0],snd:true};
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let KEY='rakurs.v2',SV={v:2,done:{},cur:[0,0],snd:true};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===2)SV={...SV,...s};else{ // прогресс прошлой версии: те же дорожки, новые места
     const o=JSON.parse(localStorage.getItem('rakurs.v1')||'null');if(o&&o.v===1){SV.snd=o.snd!==false;SV.fz=o.fz||0;for(const k in o.done||{}){const n=MOVED[k];if(n)SV.done[n]=Math.max(SV.done[n]||0,o.done[k])}}}}catch(e){}
-// монеты: 10 за каждую звезду, но только за новые; за старые звёзды начисляем один раз
-const COST=150,COIN=10;SV.tp??={};SV.hp??={};SV.c??=COIN*Object.values(SV.done).reduce((a,b)=>a+b,0);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};AU.on=SV.snd!==false;
+// монеты: 10 за каждую звезду минус купленные подсказки. Считаем из прогресса, поэтому на двух устройствах они не расходятся
+const COST=150,COIN=10;const tidy=()=>{SV.tp??={};SV.hp??={};SV.t??=0;SV.c=Math.max(0,COIN*Object.values(SV.done).reduce((a,b)=>a+b,0)-COST*Object.keys(SV.hp).length)};tidy();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}CLOUD.sync()};AU.on=SV.snd!==false;
 const ALL=HALLS;
+// ── Облако Телеграма: прогресс привязан к профилю игрока и одинаков на всех его устройствах.
+// Ничего не затираем: читаем облако, складываем с тем, что здесь (лучшие звёзды, все купленные подсказки), и только потом пишем
+const CLOUD=(()=>{const K='rakurs_v2';let cs=null,busy=false,more=false;const N=()=>ALL.reduce((a,H)=>a+H.lv.length,0),ids=()=>ALL.flatMap((H,h)=>H.lv.map((_,i)=>h+'-'+i));
+  const pack=()=>{const I=ids();return JSON.stringify({v:1,d:I.map(k=>SV.done[k]||0).join(''),h:I.map(k=>SV.hp[k]?1:0).join(''),p:Object.keys(SV.tp).sort(),u:SV.cur,t:SV.t})};
+  const parse=s=>{try{const o=JSON.parse(s);return o&&o.v===1&&typeof o.d==='string'?o:null}catch(e){return null}};
+  function merge(o){const I=ids(),cid=()=>SV.cur[0]+'-'+SV.cur[1],none=!Object.keys(SV.done).length,had=SV.done[cid()],was=JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp]);I.forEach((k,n)=>{const s=Math.min(3,+o.d[n]||0);if(s>(SV.done[k]||0))SV.done[k]=s;if(o.h&&o.h[n]==='1')SV.hp[k]=1});for(const k of Array.isArray(o.p)?o.p:[])SV.tp[k]=1;
+    if(G.st==='home'){if((none||(o.t||0)>SV.t)&&Array.isArray(o.u)&&ALL[o.u[0]]?.lv[o.u[1]]){SV.cur=[o.u[0],o.u[1]];SV.t=Math.max(SV.t,o.t||0)}else if(!had&&SV.done[cid()])SV.cur=resume()}if(!openHall(SV.cur[0]))SV.cur=resume();tidy();return was!==JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp])}
+  function fresh(){coins(true);const ov=document.body.dataset.ov;if(ov==='home')IDENT.on?goHome():show('home');else if(ov==='sheet'){const y=$('sheet').scrollTop;openSheet();$('sheet').scrollTop=y}else if(G.ref)hintUi()}
+  function sync(){if(!cs)return;if(busy){more=true;return}busy=true;more=false;let over=false;const end=()=>{if(over)return;over=true;clearTimeout(tm);busy=false;if(more)sync()},tm=setTimeout(end,8000);
+    try{cs.getItem(K,(err,val)=>{if(over)return;if(err)return end();const o=val?parse(val):null;if(val&&!o)return end();if(o&&merge(o)){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}fresh()}const s=pack();if(s===val)return end();cs.setItem(K,s,()=>end())})}catch(e){end()}}
+  // на одном телефоне могут быть два профиля: первый забирает сохранение, что уже лежит здесь, у остальных своё
+  function up(){const t=window.Telegram?.WebApp;if(!t||cs)return;try{const id=t.initDataUnsafe?.user?.id;if(id){const own=localStorage.getItem('rakurs.owner');if(!own)localStorage.setItem('rakurs.owner',String(id));else if(own!==String(id)){KEY='rakurs.v2.'+id;const s=JSON.parse(localStorage.getItem(KEY)||'null');SV=s&&s.v===2?s:{v:2,done:{},cur:[0,0],snd:SV.snd};tidy();fresh()}}}catch(e){}
+    if(t.isVersionAtLeast&&!t.isVersionAtLeast('6.9')||!t.CloudStorage)return;cs=t.CloudStorage;sync();t.onEvent&&t.onEvent('activated',sync)}
+  document.addEventListener('visibilitychange',()=>sync());
+  return{sync,up,pack,get on(){return!!cs}}})();
 const G={st:'home',hall:0,view:[40,35],T:0,ts:1,acc:0,cen:[0,0],ppu:30,frz:0,fl:0,pt:[],dust:[],lit:[],hint:false,zm:1,q:[0,0,0,1],nv:[0,1,0],tries:1};
 for(let i=0;i<44;i++)G.dust.push([(Math.random()-.5)*26,(Math.random()-.5)*20,(Math.random()-.5)*26,.05+Math.random()*.09,Math.random()*9]);
 const doneIn=h=>ALL[h].lv.filter((_,i)=>SV.done[h+'-'+i]).length,openHall=h=>h===0||doneIn(h-1)===ALL[h-1].lv.length;
@@ -847,7 +862,7 @@ const resume=()=>{let h=0;while(h+1<ALL.length&&openHall(h+1))h++;const i=ALL[h]
 
 function load(def,hall,ref){askT=0;G.note=null;if(G.ms)G.ms.forEach(free);const lv=G.lv=build(def);G.ref=ref;G.hall=hall;document.body.dataset.hall=hall;G.ms=lv.so.map(solidMesh);(G.em||[]).forEach(m=>m&&free(m));G.em=lv.e.map(e=>e.k==='c'?plateMesh(e.w,e.d,.035):null);AU.sn=LOOK[hall].sn;G.lit=lv.so.map(()=>0);G.view=def.s.slice();if(lv.mv)move(lv,null,Math.random()*20);G.led=0;G.zm=1;G.hint=false;G.jump=true;G.tries=1;ready()}
 function ready(){G.b=newBall(G.lv);G.S=null;G.pt=[];G.q=qnorm([.35,.2,.1,.9]);G.nv=G.b.f.n;G.done=false;G.acc=0;G.pa=0;G.ts=1;G.stg=0;G.bad=0;G.hold=0;G.fz=false;G.pv=G.view.slice();G.za=G.lv.e.map(()=>0);G.ga={};G.pins=pinsFor(G.lv.pp);if(G.st!=='home')G.st='wait';ui()}
-function startLevel(h,i){SV.cur=[h,i];save();G.st='wait';load(ALL[h].lv[i],h,{h,i});show('')}
+function startLevel(h,i){SV.cur=[h,i];SV.t=Date.now();save();G.st='wait';load(ALL[h].lv[i],h,{h,i});show('')}
 function goHome(){G.st='home';G.roll=false;const h=openHall(SV.cur[0])?SV.cur[0]:0,d={...HALLS[0].lv[0],tip:''};load(d,h,null);G.hm={t:0,o:[-150,-10]};show('home')}
 function next(){let{h,i}=G.ref;if(++i<ALL[h].lv.length)return startLevel(h,i);const k=ALL[h].lv.findIndex((_,j)=>!SV.done[h+'-'+j]);if(k>=0)return startLevel(h,k);h+1<ALL.length?startLevel(h+1,0):openSheet()}
 
@@ -868,7 +883,7 @@ function again(){if(G.st==='wait')return;G.led=G.b.led&&!G.S?1:0;G.tries++;ready
 // ── шар докатился: кегли, итог
 function strike(){G.S=strikeOf(G.lv,G.b);G.pins=G.S.pins;if(G.st!=='home')G.st='strike';G.stT=0;G.first=0;ui()}
 function result(){const p=G.S.pins,k=p.filter(q=>!q.up).length,n=G.tries;let s=n===1?3:n<=3?2:1;if(G.hint)s=Math.min(s,2);G.done=true;G.st='won';
-  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);const gain=COIN*Math.max(0,s-best);SV.c+=gain;if(G.lv.tk)SV.tp[G.lv.tk]=1;save();snd('win',s);if(gain)setTimeout(()=>{snd('coin',gain/COIN);coins(true)},520);buzz([20,40,20]);
+  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);const gain=COIN*Math.max(0,s-best);if(G.lv.tk)SV.tp[G.lv.tk]=1;SV.t=Date.now();tidy();save();snd('win',s);if(gain)setTimeout(()=>{snd('coin',gain/COIN);coins(true)},520);buzz([20,40,20]);
   $('cT').textContent=k===p.length?(k>1?'Страйк!':'Есть!'):`Сбито ${k} из ${p.length}`;$('cS').textContent=G.hint?'С подсказкой: максимум две кегли':n===1?'С первого броска':`С ${n}-го броска`;
   $('cP').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 60" class="${i<=s?'y':''}" style="--i:${i}"><use href="#pin"/></svg>`).join('');$('cP').setAttribute('aria-label',`${s} из 3`);$('cM').innerHTML=gain?`${COI}+${gain}`:'';
   const all=ALL[h].lv.length,now=doneIn(h);$('cU').textContent=now===all&&was<all?h+1<ALL.length?`Открыта глава ${h+2} «${ALL[h+1].n}»`:'Пройдены все 200 дорожек!':i===all-1&&now<all?`До следующей главы осталось: ${all-now}`:'';show('card')}
@@ -948,7 +963,7 @@ function hintUi(){const own=SV.hp[hid()],ask=performance.now()<askT;$('bHint').s
 function hintTap(){if(G.hint)return;const id=hid();if(SV.hp[id]){G.hint=true;snd('tap');return ui()}
   if(SV.c<COST){snd('no');buzz([12,40,12]);return note(`Подсказка стоит ${COST}, у тебя ${SV.c}. Монеты дают за пройденные дорожки`)}
   if(performance.now()>=askT){askT=performance.now()+3500;snd('tap');setTimeout(()=>G.ref&&hintUi(),3550);return hintUi()}
-  askT=0;SV.c-=COST;SV.hp[id]=1;G.hint=true;save();snd('spend');buzz(18);coins(true);ui()}
+  askT=0;SV.hp[id]=1;tidy();G.hint=true;save();snd('spend');buzz(18);coins(true);ui()}
 function ui(){const s=G.st;document.body.dataset.st=s;if(!G.ref){setTip('');return}const{h,i}=G.ref,H=ALL[h];$('hN').textContent=G.lv.n||'Дорожка '+(i+1);$('hH').textContent=`Глава ${h+1} «${H.n}», ${i+1} из ${H.lv.length}`;
   $('bGo').disabled=s!=='wait';$('bRe').disabled=s==='wait';$('stp').textContent=G.tries>1?`Бросок ${G.tries}`:'';G.dial=G.hint&&(s==='wait'||s==='roll');$('dial').classList.toggle('on',!!G.dial);hintUi()}
 function show(id){for(const k of['home','sheet','card'])$(k).classList.toggle('on',k===id);document.body.dataset.ov=id||'';if(id==='home'){const[h,i]=SV.cur,any=Object.keys(SV.done).length;$('bPlay').firstChild.textContent=any?'Продолжить':'Играть';$('pS').textContent=any?`Глава ${h+1} «${ALL[h].n}», дорожка ${i+1}`:'200 дорожек в 10 главах'}}
@@ -973,7 +988,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>loc
 let last=0,slow=0,cnt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!document.hidden&&!IDENT.on){frame(dt);cnt++;if(dt>.026)slow++;if(cnt>=80){if(slow>46&&QK>.5)QK=QK>.8?.75:.55;cnt=slow=0}}requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({r:G.st==='home'?null:G.ref}));
 window.addEventListener?.('resize',()=>{for(const k in TH)delete TH[k]});
-function boot(d){coins();goHome();const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
+function boot(d){coins();goHome();if(window.tgOn)CLOUD.up();else addEventListener('tg-ready',()=>CLOUD.up());const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
   // заставка: игра под ней стоит и трогается, когда шар открывает экран
   if(r||d?.s)bare();else IDENT.start({calm,snd,buzz,tap:auWake,open(){bare();G.hm&&(G.hm.t=0)}});if(navigator.userActivation?.hasBeenActive)auWake();requestAnimationFrame(loop)}
 hot?.ready?hot.ready(boot):boot(hot?.data);
