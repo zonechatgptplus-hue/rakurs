@@ -15,6 +15,7 @@ const SND={link:i=>mar(PENT[Math.min(i+2,10)],0,.22),full:()=>[5,7,9].forEach((k
   clack:(g,k)=>{const t=AU.c.currentTime;if(t-AU.q<.012)return;AU.q=t;const v=Math.min(1,g*.35);if(k==='floor'){puff(520,1.6,0,.06,v*.5);tone(240+Math.random()*60,0,.07,v*.2);return}const[sf,rg]=AU.sn||[1,0],f=(760+Math.random()*420)*sf;puff(2100*Math.sqrt(sf),1.4,0,.045,v*1.1);tone(f,0,.10,v*.3);tone(f*2.31,0,.05,v*.16);if(rg)tone(f*3.17,0,.55,v*rg*.45);if(k==='ball')tone(120,0,.14,v*.4,'sine',70)},
   idSlide:()=>{puff(220,1.1,0,1.35,.32,1500);tone(65,0,1.4,.16,'sine',98)},idLock:()=>{puff(2600,1.2,0,.035,.8);puff(700,1.6,0,.07,.6);tone(98,0,.42,.42,'sine',82)},idHop:()=>{puff(1900,1.4,0,.045,.7);tone(620,0,.09,.2);tone(1430,0,.05,.1)},
   idLand:()=>{tone(62,0,.7,.6,'sine',44);puff(1500,1.3,0,.05,.8);tone(480,0,.10,.18);[0,3,5].forEach((k,i)=>mar(PENT[k],.05+i*.012,.15))},idOpen:()=>puff(380,1,0,.5,.3,3200),
+  coin:n=>{for(let i=0;i<n;i++){mar(PENT[7]*2,i*.11,.10);tone(2637,i*.11+.03,.16,.07)}},spend:()=>{tone(1320,0,.10,.12);tone(880,.08,.16,.12)},no:()=>{tone(210,0,.10,.2);tone(170,.10,.14,.2)},
   win:n=>[0,2,4,5,7,9].slice(0,3+n).forEach((k,i)=>mar(PENT[k],.1+i*.09,.2))};
 const snd=(k,...a)=>{if(AU.c&&AU.on)try{SND[k](...a)}catch(e){}};
 const buzz=n=>{try{navigator.vibrate&&AU.on&&navigator.vibrate(n)}catch(e){}};

@@ -3,6 +3,8 @@ const $=i=>document.getElementById(i),KEY='rakurs.v2',calm=matchMedia('(prefers-
 let SV={v:2,done:{},cur:[0,0],snd:true};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===2)SV={...SV,...s};else{ // прогресс прошлой версии: те же дорожки, новые места
     const o=JSON.parse(localStorage.getItem('rakurs.v1')||'null');if(o&&o.v===1){SV.snd=o.snd!==false;SV.fz=o.fz||0;for(const k in o.done||{}){const n=MOVED[k];if(n)SV.done[n]=Math.max(SV.done[n]||0,o.done[k])}}}}catch(e){}
+// монеты: 10 за каждую звезду, но только за новые; за старые звёзды начисляем один раз
+const COST=150,COIN=10;SV.tp??={};SV.hp??={};SV.c??=COIN*Object.values(SV.done).reduce((a,b)=>a+b,0);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};AU.on=SV.snd!==false;
 const ALL=HALLS;
 const G={st:'home',hall:0,view:[40,35],T:0,ts:1,acc:0,cen:[0,0],ppu:30,frz:0,fl:0,pt:[],dust:[],lit:[],hint:false,zm:1,q:[0,0,0,1],nv:[0,1,0],tries:1};
@@ -11,7 +13,7 @@ const doneIn=h=>ALL[h].lv.filter((_,i)=>SV.done[h+'-'+i]).length,openHall=h=>h==
 // где продолжать: первая непройденная дорожка последней открытой главы
 const resume=()=>{let h=0;while(h+1<ALL.length&&openHall(h+1))h++;const i=ALL[h].lv.findIndex((_,j)=>!SV.done[h+'-'+j]);return[h,i<0?0:i]};if(!openHall(SV.cur[0])||!Object.keys(SV.done).length)SV.cur=resume();
 
-function load(def,hall,ref){if(G.ms)G.ms.forEach(free);const lv=G.lv=build(def);G.ref=ref;G.hall=hall;document.body.dataset.hall=hall;G.ms=lv.so.map(solidMesh);(G.em||[]).forEach(m=>m&&free(m));G.em=lv.e.map(e=>e.k==='c'?plateMesh(e.w,e.d,.035):null);AU.sn=LOOK[hall].sn;G.lit=lv.so.map(()=>0);G.view=def.s.slice();if(lv.mv)move(lv,null,Math.random()*20);G.led=0;G.zm=1;G.hint=false;G.jump=true;G.tries=1;ready()}
+function load(def,hall,ref){askT=0;G.note=null;if(G.ms)G.ms.forEach(free);const lv=G.lv=build(def);G.ref=ref;G.hall=hall;document.body.dataset.hall=hall;G.ms=lv.so.map(solidMesh);(G.em||[]).forEach(m=>m&&free(m));G.em=lv.e.map(e=>e.k==='c'?plateMesh(e.w,e.d,.035):null);AU.sn=LOOK[hall].sn;G.lit=lv.so.map(()=>0);G.view=def.s.slice();if(lv.mv)move(lv,null,Math.random()*20);G.led=0;G.zm=1;G.hint=false;G.jump=true;G.tries=1;ready()}
 function ready(){G.b=newBall(G.lv);G.S=null;G.pt=[];G.q=qnorm([.35,.2,.1,.9]);G.nv=G.b.f.n;G.done=false;G.acc=0;G.pa=0;G.ts=1;G.stg=0;G.bad=0;G.hold=0;G.fz=false;G.pv=G.view.slice();G.za=G.lv.e.map(()=>0);G.ga={};G.pins=pinsFor(G.lv.pp);if(G.st!=='home')G.st='wait';ui()}
 function startLevel(h,i){SV.cur=[h,i];save();G.st='wait';load(ALL[h].lv[i],h,{h,i});show('')}
 function goHome(){G.st='home';G.roll=false;const h=openHall(SV.cur[0])?SV.cur[0]:0,d={...HALLS[0].lv[0],tip:''};load(d,h,null);G.hm={t:0,o:[-150,-10]};show('home')}
@@ -34,9 +36,9 @@ function again(){if(G.st==='wait')return;G.led=G.b.led&&!G.S?1:0;G.tries++;ready
 // ── шар докатился: кегли, итог
 function strike(){G.S=strikeOf(G.lv,G.b);G.pins=G.S.pins;if(G.st!=='home')G.st='strike';G.stT=0;G.first=0;ui()}
 function result(){const p=G.S.pins,k=p.filter(q=>!q.up).length,n=G.tries;let s=n===1?3:n<=3?2:1;if(G.hint)s=Math.min(s,2);G.done=true;G.st='won';
-  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);save();snd('win',s);buzz([20,40,20]);
+  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);const gain=COIN*Math.max(0,s-best);SV.c+=gain;if(G.lv.tk)SV.tp[G.lv.tk]=1;save();snd('win',s);if(gain)setTimeout(()=>{snd('coin',gain/COIN);coins(true)},520);buzz([20,40,20]);
   $('cT').textContent=k===p.length?(k>1?'Страйк!':'Есть!'):`Сбито ${k} из ${p.length}`;$('cS').textContent=G.hint?'С подсказкой: максимум две кегли':n===1?'С первого броска':`С ${n}-го броска`;
-  $('cP').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 60" class="${i<=s?'y':''}" style="--i:${i}"><use href="#pin"/></svg>`).join('');$('cP').setAttribute('aria-label',`${s} из 3`);
+  $('cP').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 60" class="${i<=s?'y':''}" style="--i:${i}"><use href="#pin"/></svg>`).join('');$('cP').setAttribute('aria-label',`${s} из 3`);$('cM').innerHTML=gain?`${COI}+${gain}`:'';
   const all=ALL[h].lv.length,now=doneIn(h);$('cU').textContent=now===all&&was<all?h+1<ALL.length?`Открыта глава ${h+2} «${ALL[h+1].n}»`:'Пройдены все 200 дорожек!':i===all-1&&now<all?`До следующей главы осталось: ${all-now}`:'';show('card')}
 function burst(x,n){const p=pal[G.hall],cs=[p.gl,p.d0,p.d1,p.ds,p.st];for(let i=0;i<n;i++){const a=Math.random()*TAU,s=1.2+Math.random()*3.6;G.pt.push({x:x.slice(),v:[Math.cos(a)*s,3+Math.random()*6,Math.sin(a)*s],s:-(.08+Math.random()*.10),c:cs[i%5],l:1.6+Math.random()*1.4,g:8})}}
 function sparks(x){const p=pal[G.hall];for(let i=0;i<9;i++){const a=Math.random()*TAU;G.pt.push({x:x.slice(),v:[Math.cos(a)*1.6,.8+Math.random()*1.8,Math.sin(a)*1.6],s:.09,c:p.gl,l:.4+Math.random()*.3,g:5})}}
@@ -99,9 +101,24 @@ const b0=lv=>lv.first??=newBall(lv).f.so;
 
 // ── надписи и экраны
 let tipS='';const setTip=s=>{if(s!==tipS){tipS=s;const t=$('tip');t.classList.toggle('on',!!s);if(s)t.textContent=s}};
-function tipNow(){const wz=G.hint&&G.st==='roll'&&!G.S&&G.lv.q[2]?.[G.stg];setTip(wz?!G.fz?'Останови шар здесь':(f=>f>=wz[2]-.01&&f<=wz[3]+.06)(phase(G.lv.w,wz[0],wz[1]))?'Отпускай!':'Держи и жди':G.fz&&G.lv.o&&G.ref.h===0&&G.lv.q[1].includes(-1)&&!G.S?'Води мир так, чтобы блок толкал шар':G.fz&&(SV.fz||0)<6?'Шар замер. Отпустишь, покатится дальше':G.st==='roll'&&!G.S&&!G.fz&&(SV.fz||0)<4&&G.lv.q[1].length>1?'Коснись и держи: шар замрёт':G.st!=='wait'?'':G.tries>4&&!G.hint?'Не выходит? Подсказка покажет угол':G.led?'Края не сошлись, поэтому шар не проехал':G.lv.tip||'')}
+// подсказка на экране одна на каждый приём: держится на уровне, где он появился впервые, и пропадает, как только он пройден
+function tipNow(){const w=G.hint&&G.st==='roll'&&!G.S&&G.lv.q[2]?.[G.stg],k=G.lv.tk&&!SV.tp[G.lv.tk]?G.lv.tk:'',run=G.st==='roll'&&!G.S;
+  setTip(G.note&&G.T<G.note.t?G.note.s:w?!G.fz?'Останови шар здесь':(f=>f>=w[2]-.01&&f<=w[3]+.06)(phase(G.lv.w,w[0],w[1]))?'Отпускай!':'Держи и жди':
+    run&&k==='stop'?G.fz?'Шар замер. Поверни мир и отпусти':'Коснись и держи: шар замрёт':run&&G.fz&&k==='push'?'Води мир так, чтобы блок толкал шар':G.st!=='wait'?'':k==='edge'&&G.led?'Края не сошлись, поэтому шар не проехал':k?G.lv.tip:'')}
+const COI='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#co"/></svg>';let cS=SV.c,cA=0;
+// счётчик монет докручивается до нового значения
+function coins(pop){const from=cS,to=SV.c,t0=performance.now(),id=++cA,put=v=>document.querySelectorAll('.cn b').forEach(e=>e.textContent=v);document.querySelectorAll('.cn').forEach(e=>e.setAttribute('aria-label',`Монеты: ${to}`));
+  if(!pop||calm||from===to){cS=to;put(to);return}$('coin').classList.remove('pop');void $('coin').offsetWidth;$('coin').classList.add('pop');
+  const go=n=>{if(id!==cA)return;const k=Math.min(1,(n-t0)/450);cS=Math.round(from+(to-from)*k);put(cS);if(k<1)requestAnimationFrame(go)};requestAnimationFrame(go)}
+// кнопка «Подсказка»: первое касание спрашивает, второе покупает. Купленная остаётся на этой дорожке навсегда
+let askT=0;const hid=()=>G.ref.h+'-'+G.ref.i,note=(s,t=3)=>{G.note={s,t:G.T+t}};
+function hintUi(){const own=SV.hp[hid()],ask=performance.now()<askT;$('bHint').setAttribute('aria-pressed',G.hint);$('hL').textContent=ask?'Купить?':'Подсказка';$('hC').innerHTML=G.hint?'включена':own?'куплена':`${COI}${COST}`}
+function hintTap(){if(G.hint)return;const id=hid();if(SV.hp[id]){G.hint=true;snd('tap');return ui()}
+  if(SV.c<COST){snd('no');buzz([12,40,12]);return note(`Подсказка стоит ${COST}, у тебя ${SV.c}. Монеты дают за пройденные дорожки`)}
+  if(performance.now()>=askT){askT=performance.now()+3500;snd('tap');setTimeout(()=>G.ref&&hintUi(),3550);return hintUi()}
+  askT=0;SV.c-=COST;SV.hp[id]=1;G.hint=true;save();snd('spend');buzz(18);coins(true);ui()}
 function ui(){const s=G.st;document.body.dataset.st=s;if(!G.ref){setTip('');return}const{h,i}=G.ref,H=ALL[h];$('hN').textContent=G.lv.n||'Дорожка '+(i+1);$('hH').textContent=`Глава ${h+1} «${H.n}», ${i+1} из ${H.lv.length}`;
-  $('bGo').disabled=s!=='wait';$('bRe').disabled=s==='wait';$('stp').textContent=G.tries>1?`Бросок ${G.tries}`:'';G.dial=G.hint&&(s==='wait'||s==='roll');$('dial').classList.toggle('on',!!G.dial)}
+  $('bGo').disabled=s!=='wait';$('bRe').disabled=s==='wait';$('stp').textContent=G.tries>1?`Бросок ${G.tries}`:'';G.dial=G.hint&&(s==='wait'||s==='roll');$('dial').classList.toggle('on',!!G.dial);hintUi()}
 function show(id){for(const k of['home','sheet','card'])$(k).classList.toggle('on',k===id);document.body.dataset.ov=id||'';if(id==='home'){const[h,i]=SV.cur,any=Object.keys(SV.done).length;$('bPlay').firstChild.textContent=any?'Продолжить':'Играть';$('pS').textContent=any?`Глава ${h+1} «${ALL[h].n}», дорожка ${i+1}`:'200 дорожек в 10 главах'}}
 const star=s=>[1,2,3].map(j=>`<svg viewBox="0 0 24 60" class="${j<=s?'y':''}"><use href="#pin"/></svg>`).join('');
 function openSheet(){$('halls').innerHTML=ALL.map((H,h)=>{const o=openHall(h),k=doneIn(h),n=H.lv.length,sum=H.lv.reduce((a,_,i)=>a+(SV.done[h+'-'+i]||0),0);
@@ -114,7 +131,7 @@ function thumb(h){tl??=(()=>{const lv=build({b:[[0,-2.2,2.3,5.4,0,.8]],o:[0,0,-.
 const paint=h=>{const c=document.querySelector(`.th[data-h="${h}"]`);if(c&&TH[h])c.getContext('2d').drawImage(TH[h],0,0)};
 function paintThumbs(){ALL.forEach((_,h)=>paint(h));let h=0;const go=()=>{while(h<ALL.length&&TH[h])h++;if(h>=ALL.length||!$('sheet').classList.contains('on'))return;try{thumb(h);paint(h)}catch(e){TH[h]=null;h++}requestAnimationFrame(go)};requestAnimationFrame(go)}
 const on=(i,f)=>$(i).addEventListener('click',()=>{auWake();snd('tap');f()});
-on('bGo',toss);on('bRe',again);on('bHint',()=>{G.hint=true;ui()});on('bMenu',goHome);on('bPlay',()=>startLevel(...SV.cur));on('bLv',openSheet);on('sX',()=>G.ref?(show(''),G.done&&(G.tries=1,G.st='wait',ready())):show('home'));on('cN',next);on('cR',()=>{show('');G.st='wait';G.tries=1;G.hint=false;ready()});on('cL',openSheet);
+on('bGo',toss);on('bRe',again);$('bHint').addEventListener('click',()=>{auWake();hintTap()});on('bMenu',goHome);on('bPlay',()=>startLevel(...SV.cur));on('bLv',openSheet);on('sX',()=>G.ref?(show(''),G.done&&(G.tries=1,G.st='wait',ready())):show('home'));on('cN',next);on('cR',()=>{show('');G.st='wait';G.tries=1;G.hint=false;ready()});on('cL',openSheet);
 on('bSnd',()=>{AU.on=!AU.on;SV.snd=AU.on;save();if(AU.on)auWake();sndUi()});const sndUi=()=>{$('bSnd').setAttribute('aria-pressed',AU.on);$('bSnd').setAttribute('aria-label',AU.on?'Выключить звук':'Включить звук')};sndUi();
 $('halls').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(b&&!b.disabled){auWake();snd('tap');startLevel(+b.dataset.h,+b.dataset.i)}});
 document.addEventListener('visibilitychange',()=>{if(AU.c)document.hidden?AU.c.suspend():AU.on&&AU.c.resume()});
@@ -124,7 +141,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>loc
 let last=0,slow=0,cnt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!document.hidden&&!IDENT.on){frame(dt);cnt++;if(dt>.026)slow++;if(cnt>=80){if(slow>46&&QK>.5)QK=QK>.8?.75:.55;cnt=slow=0}}requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({r:G.st==='home'?null:G.ref}));
 window.addEventListener?.('resize',()=>{for(const k in TH)delete TH[k]});
-function boot(d){goHome();const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
+function boot(d){coins();goHome();const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
   // заставка: игра под ней стоит и трогается, когда шар открывает экран
   if(r||d?.s)bare();else IDENT.start({calm,snd,buzz,tap:auWake,open(){bare();G.hm&&(G.hm.t=0)}});if(navigator.userActivation?.hasBeenActive)auWake();requestAnimationFrame(loop)}
 hot?.ready?hot.ready(boot):boot(hot?.data);
