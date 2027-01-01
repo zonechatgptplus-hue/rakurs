@@ -4,7 +4,7 @@ on:
   push:
     paths: ['ios/**', '.github/workflows/ios.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   ipa:
     runs-on: macos-15
@@ -12,11 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ios/build.sh
-      - uses: actions/upload-artifact@v4
-        with: {name: Rakurs-ipa, path: ios/out/Rakurs.ipa}
       - run: ios/try.sh
         timeout-minutes: 15
         continue-on-error: true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: shots, path: ios/out/shots}
+      # готовый файл и снимки из симулятора лежат в ветке ios, всегда только последняя сборка
+      - name: В ветку ios
+        run: |
+          mkdir -p "$RUNNER_TEMP/b/shots" && cp ios/out/Rakurs.ipa "$RUNNER_TEMP/b/"
+          for f in ios/out/shots/*.png; do [ -e "$f" ] && sips -Z 1100 "$f" --out "$RUNNER_TEMP/b/shots/$(basename "$f")" >/dev/null; done
+          cd "$RUNNER_TEMP/b" && git init -q -b ios && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Rakurs.ipa из ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios
