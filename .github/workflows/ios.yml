@@ -1,0 +1,22 @@
+name: iOS
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: Rakurs-ipa, path: ios/out/Rakurs.ipa}
+      - run: ios/try.sh
+        timeout-minutes: 15
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots, path: ios/out/shots}
