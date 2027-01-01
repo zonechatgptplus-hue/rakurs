@@ -1,5 +1,6 @@
 // ───────── Картинка. WebGL2 без библиотек: всё дерево, лак, шар и кегли считаются в шейдерах
 const cv=document.getElementById('cv'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl){const p=document.getElementById('pre');if(p)p.textContent='Игре нужна 3D-графика. Открой её в свежем Chrome или обнови браузер.';throw Error('WebGL2 недоступен')}
 const hex=h=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(x=>Math.pow(x,2.2))};
 // Десять стилей. k: материал дорожки, bk: узор шара, pk: раскраска кеглей, pm: форма кегли, bg2: рисунок фона,
 // kl: цвет света, ed: свечение кромок, gl2: глянец, du: пыль [цвет, прозрачность, скорость вверх, размер], sn: звук кеглей [высота, звон]

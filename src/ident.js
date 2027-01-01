@@ -17,15 +17,17 @@ const IDENT=(()=>{
     const tall=W<Hh*1.15,rows=tall?ROWS:[[...ROWS[0],...ROWS[1]]];ps=[];let n=0;rows.forEach((r,j)=>{let x=0;const y=(rows.length-1-j)*(1+GAP);r.forEach(([c,w],i)=>{for(const p of L[c](w))ps.push({p:p.map(([a,b])=>[a+x,b+y]),i:n++});if(!j&&i===1)V=[x+w/2,y+.34+R/Math.sin(Math.atan((w/2-.27)/.66))];if(!j&&!i)V0=[x+w*.52,y+1+R];x+=w+GAP});bw=x-GAP});bh=rows.length+(rows.length-1)*GAP;
     // глубины перемешаны, но у каждой плиты своя, поэтому рисуем просто от дальней к ближней
     ps.forEach(o=>o.z=((o.i*11+4)%n-(n-1)/2)*.155);ps.sort((a,b)=>a.z-b.z);k=Math.min(W*(tall?.76:.78)/bw,Hh*.34/ (bh/2+.5),tall?150:170)}
+  // плиты проступают из цвета фона
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),F0=rgb(FIELD),mix=(c,k)=>{if(k>=1)return c;const a=rgb(c);return`rgb(${a.map((v,i)=>Math.round(F0[i]+(v-F0[i])*k)).join()})`};
   let V0=[0,0];const S=x=>{x=x<0?0:x>1?1:x;return x*x*x*(x*(x*6-15)+10)};
   function draw(t){const u=t<TA?1-S(t/TA)*.935:t<TA+LOCK?.065*(1-Math.pow((t-TA)/LOCK,2)):0,a=-1.22*u,e=.50*u,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e);
     const lk=t-TA-LOCK,ld=t-TL,s=k*(1+(lk>0?.03*Math.exp(-11*lk):0)),dip=ld>0?.075*Math.exp(-8*ld)*Math.cos(24*ld)*Math.min(1,ld*30):0,ox=W/2,oy=Hh*.485+dip*k;
     const P=(x,y,z)=>{x-=bw/2;y-=bh/2;const X=x*ca+z*sa,Z=-x*sa+z*ca;return[ox+X*s,oy-(y*ce-Z*se)*s]};
     cx.globalCompositeOperation='source-over';cx.fillStyle=FIELD;cx.fillRect(0,0,W,Hh);cx.lineJoin='round';
     const poly=(v,c,l)=>{cx.beginPath();v.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.fillStyle=c;cx.fill();if(l){cx.strokeStyle=c;cx.lineWidth=l;cx.stroke()}};
-    for(const o of ps){const p=o.p,h=.075,n=p.length;if(u>0){let ar=0;for(let i=0;i<n;i++){const A=p[i],B=p[(i+1)%n];ar+=A[0]*B[1]-A[1]*B[0]}const sg=ar>0?1:-1;
-        for(let i=0;i<n;i++){const A=p[i],B=p[(i+1)%n],nx=(B[1]-A[1])*sg,ny=-(B[0]-A[0])*sg,l=Math.hypot(nx,ny);if((-nx*sa*ce+ny*se)/l<=1e-3)continue;poly([P(A[0],A[1],o.z-h),P(B[0],B[1],o.z-h),P(B[0],B[1],o.z+h),P(A[0],A[1],o.z+h)],Math.abs(ny)/l>.8?SIDE[0]:Math.abs(nx)/l>.8?SIDE[1]:SIDE[2],.6)}}
-      poly(p.map(v=>P(v[0],v[1],o.z+h)),INK,.7)}
+    const fa=Math.min(1,t/.22),cI=mix(INK,fa),cS=SIDE.map(c=>mix(c,fa));for(const o of ps){const p=o.p,h=.075,n=p.length;if(u>0){let ar=0;for(let i=0;i<n;i++){const A=p[i],B=p[(i+1)%n];ar+=A[0]*B[1]-A[1]*B[0]}const sg=ar>0?1:-1;
+        for(let i=0;i<n;i++){const A=p[i],B=p[(i+1)%n],nx=(B[1]-A[1])*sg,ny=-(B[0]-A[0])*sg,l=Math.hypot(nx,ny);if((-nx*sa*ce+ny*se)/l<=1e-3)continue;poly([P(A[0],A[1],o.z-h),P(B[0],B[1],o.z-h),P(B[0],B[1],o.z+h),P(A[0],A[1],o.z+h)],Math.abs(ny)/l>.8?cS[0]:Math.abs(nx)/l>.8?cS[1]:cS[2],.6)}}
+      poly(p.map(v=>P(v[0],v[1],o.z+h)),cI,.7)}
     // шар: с неба на букву P, отскок, в букву V
     if(t>TB){const x=t-TB;let bx,by,an;if(x<HOP){const f=x/HOP,top=(Hh*.5/k)+bh/2+1;bx=V0[0]-(1-f)*.9;by=V0[1]+(top-V0[1])*(1-f*f);an=-f*2}
       else if(x<HOP+FALL){const f=(x-HOP)/FALL;bx=V0[0]+(V[0]-V0[0])*f;by=V0[1]+(V[1]-V0[1])*f+4*.62*f*(1-f);an=-2-f*4.6}

@@ -124,7 +124,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>loc
 let last=0,slow=0,cnt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!document.hidden&&!IDENT.on){frame(dt);cnt++;if(dt>.026)slow++;if(cnt>=80){if(slow>46&&QK>.5)QK=QK>.8?.75:.55;cnt=slow=0}}requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({r:G.st==='home'?null:G.ref}));
 window.addEventListener?.('resize',()=>{for(const k in TH)delete TH[k]});
-function boot(d){goHome();const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);if(window.__still)return;frame(1/60);
+function boot(d){goHome();const r=d&&d.r;if(r&&ALL[r.h]?.lv[r.i]&&openHall(r.h))startLevel(r.h,r.i);const bare=()=>{document.getElementById('pre')?.remove();document.documentElement.style.background=''};if(window.__still)return bare();frame(1/60);
   // заставка: игра под ней стоит и трогается, когда шар открывает экран
-  if(!r&&!d?.s)IDENT.start({calm,snd,buzz,tap:auWake,open(){G.hm&&(G.hm.t=0)}});if(navigator.userActivation?.hasBeenActive)auWake();requestAnimationFrame(loop)}
+  if(r||d?.s)bare();else IDENT.start({calm,snd,buzz,tap:auWake,open(){bare();G.hm&&(G.hm.t=0)}});if(navigator.userActivation?.hasBeenActive)auWake();requestAnimationFrame(loop)}
 hot?.ready?hot.ready(boot):boot(hot?.data);
