@@ -3,17 +3,19 @@ const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:r
 let KEY='rakurs.v2',SV={v:2,done:{},cur:[0,0],snd:true};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===2)SV={...SV,...s};else{ // прогресс прошлой версии: те же дорожки, новые места
     const o=JSON.parse(localStorage.getItem('rakurs.v1')||'null');if(o&&o.v===1){SV.snd=o.snd!==false;SV.fz=o.fz||0;for(const k in o.done||{}){const n=MOVED[k];if(n)SV.done[n]=Math.max(SV.done[n]||0,o.done[k])}}}}catch(e){}
-// монеты: 10 за каждую звезду минус купленные подсказки. Считаем из прогресса, поэтому на двух устройствах они не расходятся
-const COST=150,COIN=10;const tidy=()=>{SV.tp??={};SV.hp??={};SV.t??=0;SV.c=Math.max(0,COIN*Object.values(SV.done).reduce((a,b)=>a+b,0)-COST*Object.keys(SV.hp).length)};tidy();
+// монеты: за каждое прохождение сразу 10, 20 или 30. Считаем так: звёзды + доплаты за повторы (у каждого устройства свой счётчик, он только растёт)
+// минус купленные подсказки. Поэтому при сложении двух устройств ничего не теряется и не удваивается
+const COST=150,COIN=10;const DEV=(()=>{try{let d=localStorage.getItem('rakurs.dev');if(!d)localStorage.setItem('rakurs.dev',d=Math.random().toString(36).slice(2,8));return d}catch(e){return'x'}})();
+const sumOf=o=>Object.values(o).reduce((a,b)=>a+b,0),tidy=()=>{SV.tp??={};SV.hp??={};SV.x??={};SV.t??=0;SV.c=Math.max(0,COIN*sumOf(SV.done)+sumOf(SV.x)-COST*Object.keys(SV.hp).length)};tidy();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}CLOUD.sync()};AU.on=SV.snd!==false;
 const ALL=HALLS;
 // ── Облако Телеграма: прогресс привязан к профилю игрока и одинаков на всех его устройствах.
 // Ничего не затираем: читаем облако, складываем с тем, что здесь (лучшие звёзды, все купленные подсказки), и только потом пишем
 const CLOUD=(()=>{const K='rakurs_v2';let cs=null,busy=false,more=false;const N=()=>ALL.reduce((a,H)=>a+H.lv.length,0),ids=()=>ALL.flatMap((H,h)=>H.lv.map((_,i)=>h+'-'+i));
-  const pack=()=>{const I=ids();return JSON.stringify({v:1,d:I.map(k=>SV.done[k]||0).join(''),h:I.map(k=>SV.hp[k]?1:0).join(''),p:Object.keys(SV.tp).sort(),u:SV.cur,t:SV.t})};
+  const pack=()=>{const I=ids();return JSON.stringify({v:1,d:I.map(k=>SV.done[k]||0).join(''),h:I.map(k=>SV.hp[k]?1:0).join(''),p:Object.keys(SV.tp).sort(),x:Object.fromEntries(Object.entries(SV.x).sort((a,b)=>b[1]-a[1]).slice(0,60)),u:SV.cur,t:SV.t})};
   const parse=s=>{try{const o=JSON.parse(s);return o&&o.v===1&&typeof o.d==='string'?o:null}catch(e){return null}};
-  function merge(o){const I=ids(),cid=()=>SV.cur[0]+'-'+SV.cur[1],none=!Object.keys(SV.done).length,had=SV.done[cid()],was=JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp]);I.forEach((k,n)=>{const s=Math.min(3,+o.d[n]||0);if(s>(SV.done[k]||0))SV.done[k]=s;if(o.h&&o.h[n]==='1')SV.hp[k]=1});for(const k of Array.isArray(o.p)?o.p:[])SV.tp[k]=1;
-    if(G.st==='home'){if((none||(o.t||0)>SV.t)&&Array.isArray(o.u)&&ALL[o.u[0]]?.lv[o.u[1]]){SV.cur=[o.u[0],o.u[1]];SV.t=Math.max(SV.t,o.t||0)}else if(!had&&SV.done[cid()])SV.cur=resume()}if(!openHall(SV.cur[0]))SV.cur=resume();tidy();return was!==JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp])}
+  function merge(o){const I=ids(),cid=()=>SV.cur[0]+'-'+SV.cur[1],none=!Object.keys(SV.done).length,had=SV.done[cid()],was=JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp,SV.x]);I.forEach((k,n)=>{const s=Math.min(3,+o.d[n]||0);if(s>(SV.done[k]||0))SV.done[k]=s;if(o.h&&o.h[n]==='1')SV.hp[k]=1});for(const k of Array.isArray(o.p)?o.p:[])SV.tp[k]=1;for(const[k,v]of Object.entries(o.x||{}))if(+v>(SV.x[k]||0))SV.x[k]=+v;
+    if(G.st==='home'){if((none||(o.t||0)>SV.t)&&Array.isArray(o.u)&&ALL[o.u[0]]?.lv[o.u[1]]){SV.cur=[o.u[0],o.u[1]];SV.t=Math.max(SV.t,o.t||0)}else if(!had&&SV.done[cid()])SV.cur=resume()}if(!openHall(SV.cur[0]))SV.cur=resume();tidy();return was!==JSON.stringify([SV.done,SV.hp,SV.cur,SV.tp,SV.x])}
   function fresh(){coins(true);const ov=document.body.dataset.ov;if(ov==='home')IDENT.on?goHome():show('home');else if(ov==='sheet'){const y=$('sheet').scrollTop;openSheet();$('sheet').scrollTop=y}else if(G.ref)hintUi()}
   function sync(){if(!cs)return;if(busy){more=true;return}busy=true;more=false;let over=false;const end=()=>{if(over)return;over=true;clearTimeout(tm);busy=false;if(more)sync()},tm=setTimeout(end,8000);
     try{cs.getItem(K,(err,val)=>{if(over)return;if(err)return end();const o=val?parse(val):null;if(val&&!o)return end();if(o&&merge(o)){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}fresh()}const s=pack();if(s===val)return end();cs.setItem(K,s,()=>end())})}catch(e){end()}}
@@ -51,9 +53,9 @@ function again(){if(G.st==='wait')return;G.led=G.b.led&&!G.S?1:0;G.tries++;ready
 // ── шар докатился: кегли, итог
 function strike(){G.S=strikeOf(G.lv,G.b);G.pins=G.S.pins;if(G.st!=='home')G.st='strike';G.stT=0;G.first=0;ui()}
 function result(){const p=G.S.pins,k=p.filter(q=>!q.up).length,n=G.tries;let s=n===1?3:n<=3?2:1;if(G.hint)s=Math.min(s,2);G.done=true;G.st='won';
-  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);const gain=COIN*Math.max(0,s-best);if(G.lv.tk)SV.tp[G.lv.tk]=1;SV.t=Date.now();tidy();save();snd('win',s);if(gain)setTimeout(()=>{snd('coin',gain/COIN);coins(true)},520);buzz([20,40,20]);
+  const{h,i}=G.ref,id=h+'-'+i,best=SV.done[id]||0,was=doneIn(h);SV.done[id]=Math.max(best,s);const gain=COIN*s;SV.x[DEV]=(SV.x[DEV]||0)+gain-COIN*Math.max(0,s-best);if(G.lv.tk)SV.tp[G.lv.tk]=1;SV.t=Date.now();tidy();save();snd('win',s);setTimeout(()=>{snd('coin',s);coins(true)},200);buzz([20,40,20]);
   $('cT').textContent=k===p.length?(k>1?'Страйк!':'Есть!'):`Сбито ${k} из ${p.length}`;$('cS').textContent=G.hint?'С подсказкой: максимум две кегли':n===1?'С первого броска':`С ${n}-го броска`;
-  $('cP').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 60" class="${i<=s?'y':''}" style="--i:${i}"><use href="#pin"/></svg>`).join('');$('cP').setAttribute('aria-label',`${s} из 3`);$('cM').innerHTML=gain?`${COI}+${gain}`:'';
+  $('cP').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 60" class="${i<=s?'y':''}" style="--i:${i}"><use href="#pin"/></svg>`).join('');$('cP').setAttribute('aria-label',`${s} из 3`);$('cM').innerHTML=`${COI}+${gain}`;
   const all=ALL[h].lv.length,now=doneIn(h);$('cU').textContent=now===all&&was<all?h+1<ALL.length?`Открыта глава ${h+2} «${ALL[h+1].n}»`:'Пройдены все 200 дорожек!':i===all-1&&now<all?`До следующей главы осталось: ${all-now}`:'';show('card')}
 function burst(x,n){const p=pal[G.hall],cs=[p.gl,p.d0,p.d1,p.ds,p.st];for(let i=0;i<n;i++){const a=Math.random()*TAU,s=1.2+Math.random()*3.6;G.pt.push({x:x.slice(),v:[Math.cos(a)*s,3+Math.random()*6,Math.sin(a)*s],s:-(.08+Math.random()*.10),c:cs[i%5],l:1.6+Math.random()*1.4,g:8})}}
 function sparks(x){const p=pal[G.hall];for(let i=0;i<9;i++){const a=Math.random()*TAU;G.pt.push({x:x.slice(),v:[Math.cos(a)*1.6,.8+Math.random()*1.8,Math.sin(a)*1.6],s:.09,c:p.gl,l:.4+Math.random()*.3,g:5})}}
