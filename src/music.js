@@ -1,0 +1,63 @@
+// ───────── Музыка: у каждой главы своя тихая мелодия. Ноты здесь, звук собирается на телефоне один раз и дальше просто крутится по кругу
+const MUS=(()=>{const MJ=[0,2,4,5,7,9,11],MN=[0,2,3,5,7,8,10],HM=[0,2,3,5,7,8,11],LY=[0,2,4,6,7,9,11],DO=[0,2,3,5,7,9,10],PH=[0,1,3,5,7,8,10],HJ=[0,1,4,5,7,8,10];
+  // m: мелодия по тактам, цифры это ступени (8 октава, 9 a b c выше), «-» тянем · c: аккорды по тактам · r: основной тон · b: темп · n: восьмых в такте
+  const T=[
+   {s:'kalimba',b:84,r:60,sc:MJ,c:'1645164545364511',m:'5-3-5-8- 6---5-3- 4-6-8-6- 5---2--- 5-3-5-8- a-9-8-6- 4-6-8-9- 9---5--- 6-8-a-8- 9-7-5--- 5-7-9-7- 8---6--- 6-8-a-8- 9-b-9-7- 8---5-3- 1-------'},
+   {s:'lounge',b:78,r:53,sc:MJ,c:'2516251143251625',m:'--6-8-6- 5---4--- --3-5-7- 6------- --6-8-9- a-9-7--- 8---5-3- 1------- a---8-6- 9---7-5- 8---6-4- 5------- 3-5-7-9- 8---6--- 4-6-8-6- 5---2---'},
+   {s:'synth',b:100,r:57,sc:MN,c:'1637163746374617',m:'1---5--- 6---5-3- 5------- 4---2--- 1---5--- 8---6--- 7------- 5------- 8---6-4- 6---8--- 7---5-3- 4---2--- 8---9-a- 8---6--- 5------- 4---2---'},
+   {s:'ice',b:66,r:62,sc:LY,c:'1216121645621211',m:'8---5--- 9---6--- c---9-8- 6------- 8---5-3- 6---9--- a---8--- 6------- b---8--- 9---7-5- 8---6--- 9------- 5---8--- 9---6-4- 5------- 1-------'},
+   {s:'desert',b:92,r:50,sc:HJ,c:'1111111144111111',m:'1-2-3-2- 1------- 3-4-5-4- 3-2-1--- 5-6-5-4- 3-4-3-2- 1-2-1--- 1------- 8---7-6- 5-6-5--- 6-5-4-3- 4-3-2--- 5---4-3- 2-3-4-3- 2---1--- 1-------'},
+   {s:'box',b:126,n:6,r:62,sc:HM,c:'11445511441155114455114411551111',m:'5-5-6- 5---3- 4-4-5- 4----- 5-7-9- 8-7-5- 8---5- 3----- 8-8-9- 8---6- 5-5-6- 5---3- 4-3-2- 2----- 1-3-5- 8----- 6-8-b- a-9-8- 9---7- 5----- 5-8-a- 9-8-5- 6-8-6- 4----- 3-5-8- 5-3-1- 2-4-7- 5-4-2- 1-3-5- 8---5- 1----- ------'},
+   {s:'factory',b:96,r:52,sc:DO,c:'1144117411447741',m:'1--3--5- 4--3--1- 4--6--8- 6--5--4- 1--3--5- 8--7--5- 7--5--4- 4--3--1- 5--5--8- 7--5--3- 6--6--8- 9--8--6- 7--9--7- 5--4--2- 4--6--4- 3--2--1-'},
+   {s:'disco',b:116,r:60,sc:MJ,c:'6251625145364556',m:'8-8-a-8- 6---4--- 7-7-9-7- 5------- 8-8-a-8- 9---b--- 9-9-b-9- 8------- 8---6-8- 9---7-9- 7---5-7- 8------- 6-8-a-8- 9-b-9-7- 9---7--- 8---6---'},
+   {s:'lava',b:72,r:57,sc:PH,c:'1121172111612721',m:'1------- 5---4--- 6---4--- 5------- 1---3--- 2---7--- 4---2--- 1------- 8---7-5- 5---3--- 6---8--- 5------- 4---6--- 7---5--- 4---2--- 1-------'},
+   {s:'space',b:60,r:53,sc:LY,c:'1122661122553311',m:'8------- 5---9--- 9------- 6---4--- a------- 8---6--- 5------- 8------- 9---b--- 9------- 9---7--- 5------- 7---a--- 9---7--- 8------- 5-------'}];
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function score(c,S,noise){const t=T[S],n8=t.n||8,e=60/t.b/2,bars=t.m.split(' '),L=bars.length*n8*e;let sd=S*97+5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    const out=c.createGain();out.connect(c.destination);const dry=c.createGain();dry.connect(out);
+    // эхо и воздух зала
+    const ir=c.createBuffer(2,c.sampleRate*1.9|0,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);let y=0;for(let i=0;i<d.length;i++){y+=((rn()*2-1)-y)*.45;d[i]=y*Math.pow(1-i/d.length,2.6)}}
+    const cv=c.createConvolver(),wet=c.createGain();cv.buffer=ir;wet.gain.value={ice:.9,space:.95,lava:.7,lounge:.35,kalimba:.45,box:.5}[t.s]??.3;cv.connect(wet);wet.connect(out);const dl=c.createDelay(2),fb=c.createGain(),dg=c.createGain();dl.delayTime.value=e*3;fb.gain.value=.38;dg.gain.value={ice:.35,space:.4,synth:.28,kalimba:.18,disco:.12}[t.s]||0;dl.connect(fb);fb.connect(dl);dl.connect(dg);dg.connect(out);dg.connect(cv);
+    const bus=(p=0,fx=1)=>{const g=c.createGain();let q=g;if(c.createStereoPanner&&p){q=c.createStereoPanner();q.pan.value=p;g.connect(q)}q.connect(dry);if(fx){q.connect(cv);q.connect(dl)}return g};
+    const B={mel:bus(.12),arp:bus(-.28),pad:bus(0),bass:bus(0,0),dr:bus(.06,0)};
+    const env=(g,at,a,d,v)=>{g.gain.value=0;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+a);g.gain.exponentialRampToValueAtTime(.0004,at+a+d)};
+    const osc=(ty,f,at,a,d,v,b,cut,q)=>{if(f>c.sampleRate*.46)return;const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=f;env(g,at,a,d,v);if(cut){const l=c.createBiquadFilter();l.type='lowpass';l.frequency.setValueAtTime(cut*1.6,at);l.frequency.exponentialRampToValueAtTime(Math.max(60,cut*.5),at+d);l.Q.value=q||.6;o.connect(l);l.connect(g)}else o.connect(g);g.connect(b);o.start(at);o.stop(at+a+d+.05)};
+    const hum=(ty,f,at,d,v,b,cut)=>{for(const k of[-4,4]){const o=c.createOscillator(),g=c.createGain(),l=c.createBiquadFilter();o.type=ty;o.frequency.value=f;o.detune.value=k;l.type='lowpass';l.frequency.value=cut;const a=Math.min(1.4,d*.4);g.gain.value=0;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+a);g.gain.setValueAtTime(v,at+d-a*.6);g.gain.linearRampToValueAtTime(0,at+d+a*.7);o.connect(l);l.connect(g);g.connect(b);o.start(at);o.stop(at+d+a)}};
+    const nz=(ty,f,q,at,d,v,b=B.dr)=>{const s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();s.buffer=noise;l.type=ty;l.frequency.value=f;l.Q.value=q;env(g,at,.002,d,v);s.connect(l);l.connect(g);g.connect(b);s.start(at,rn()*1.2);s.stop(at+d+.05)};
+    const kick=(at,v,f=52)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*2.6,at);o.frequency.exponentialRampToValueAtTime(f,at+.07);env(g,at,.003,.26,v);o.connect(g);g.connect(B.dr);o.start(at);o.stop(at+.4)};
+    const bell=(f,at,d,v,b)=>{osc('sine',f,at,.004,d,v,b);osc('sine',f*2.76,at,.003,d*.35,v*.30,b);osc('sine',f*5.4,at,.002,d*.12,v*.14,b)};
+    const kal=(f,at,v,b)=>{osc('sine',f,at,.004,.9,v,b);osc('sine',f*3.01,at,.002,.14,v*.28,b);nz('bandpass',Math.min(f*4,9000),3,at,.02,v*.5,b)};
+    const ep=(f,at,d,v,b)=>{osc('sine',f,at,.008,d,v,b);osc('triangle',f*2,at,.004,d*.35,v*.16,b);osc('sine',f*7,at,.002,.09,v*.06,b)};
+    const str=(f,at,d,v,b)=>{osc('sawtooth',f,at,.003,d,v,b,Math.min(f*5,5200),1.2);osc('triangle',f*2,at,.002,d*.4,v*.3,b)};
+    const N=(d,o=0)=>{const k=d-1;return hz(t.r+t.sc[((k%7)+7)%7]+12*Math.floor(k/7)+12*o)};
+    bars.forEach((mm,i)=>{const A=i*n8*e,ch=+t.c[i],tri=[ch,ch+2,ch+4],hi=i>=bars.length/2,at=k=>A+k*e;
+      // мелодия
+      [...mm].forEach((x,k)=>{if(x==='-')return;const d=parseInt(x,36);let h=1;while(k+h<n8&&mm[k+h]==='-')h++;const q=at(k)+rn()*.008,D=h*e,v=(k%4===0?.20:.16);
+        switch(t.s){case'kalimba':kal(N(d),q,v,B.mel);break;case'lounge':{const sw=k%2?e*.3:0;ep(N(d,1),q+sw,Math.max(.7,D),v*.62,B.mel);break}case'synth':osc('sawtooth',N(d),q,.03,Math.max(.5,D*1.1),v*.34,B.mel,1500,1);osc('sawtooth',N(d)*1.006,q,.03,Math.max(.5,D*1.1),v*.3,B.mel,1500,1);break;case'ice':bell(N(d,1),q,2.2,v*.6,B.mel);break;
+         case'desert':str(N(d,1),q,Math.max(.35,D*.9),v*.5,B.mel);if(D>e*1.5&&k%4===0)for(let z=1;z<3;z++)str(N(d,1),q+e*z*.5,.16,v*.2,B.mel);break;case'box':bell(N(d,1),q,1.1,v*.55,B.mel);if(hi)str(N(d),q,.4,v*.22,B.mel);break;case'factory':osc('square',N(d,1),q,.003,.20,v*.26,B.mel,1900,3);break;
+         case'disco':osc('sawtooth',N(d),q,.008,Math.min(.5,D*.9),v*.34,B.mel,2600,2);osc('square',N(d,1),q,.008,Math.min(.3,D*.6),v*.10,B.mel,3000,1);break;case'lava':bell(N(d,1),q,2.4,v*.55,B.mel);break;default:osc('sine',N(d,1),q,.09,Math.max(1.6,D),v*.5,B.mel);osc('triangle',N(d,1),q,.12,Math.max(1.2,D*.8),v*.12,B.mel)}});
+      // аккомпанемент, бас и ритм
+      switch(t.s){
+       case'kalimba':[0,2,4,2,1,2,4,2].forEach((z,k)=>{if(k%2===0||hi)kal(N([ch,0,ch+2,0,ch+4][z]||ch+4,z===0?-1:0),at(k),.065,B.arp)});osc('triangle',N(ch,-2),at(0),.01,1.1,.22,B.bass,500);osc('triangle',N(ch+4,-2),at(4),.01,.7,.13,B.bass,500);for(let k=1;k<8;k+=2)nz('highpass',6500,.5,at(k),.05,.022);break;
+       case'lounge':for(const k of[0,3]){const q=at(k)+(k%2?e*.3:0);for(const z of[ch,ch+2,ch+4,ch+6])ep(N(z,z>7?0:0),q,k?1.0:1.3,k?.045:.060,B.arp)}[ch,ch+2,ch+4,ch+(i%2?5:3)].forEach((z,k)=>osc('triangle',N(z,-1),at(k*2),.012,.42,.20,B.bass,420));for(let k=0;k<8;k++)nz('highpass',5200,.4,at(k)+(k%2?e*.3:0),k%4===2?.13:.05,k%4===2?.030:.014);break;
+       case'synth':for(let k=0;k<8;k++)osc('sawtooth',N(ch,-2),at(k),.004,.20,k%2?.10:.15,B.bass,420,2);for(let k=0;k<16;k++)osc('triangle',N(tri[k%3]+(k%6>2?7:0)),A+k*e/2,.003,.16,.036,B.arp);for(const z of tri)hum('sawtooth',N(z,-1),A,n8*e,.012,B.pad,700);kick(at(0),.26);kick(at(4),.24);nz('bandpass',1800,.7,at(2),.14,.05);nz('bandpass',1800,.7,at(6),.14,.05);break;
+       case'ice':for(const z of tri)hum('triangle',N(z),A,n8*e,.030,B.pad,1500);hum('sine',N(ch,-1),A,n8*e,.05,B.pad,800);if(hi)[1,3,5,7].forEach(k=>bell(N(tri[(k>>1)%3]+7,1),at(k),.8,.018,B.arp));break;
+       case'desert':hum('triangle',N(1,-1),A,n8*e,.038,B.pad,500);hum('sawtooth',N(5,-1),A,n8*e,.008,B.pad,420);for(const[k,v]of[[0,.34],[4,.30]])kick(at(k),v,70);for(const k of[1,3,6])nz('bandpass',2400,1.6,at(k),.06,k===6?.10:.07);if(hi)for(const k of[2.5,5.5,7])nz('bandpass',3200,2,A+k*e,.035,.035);break;
+       case'box':osc('triangle',N(ch,-1),at(0),.01,.5,.20,B.bass,600);for(const k of[2,4])for(const z of tri)str(N(z>6?z-7:z),at(k),.20,.032,B.arp);break;
+       case'factory':[1,1,0,3,4,0,5,4].forEach((z,k)=>z&&osc('sawtooth',N(ch-1+z,-1),at(k),.004,.17,.14,B.bass,520,4));kick(at(0),.34);kick(at(4),.30);for(const[k,f]of[[2,2100],[6,1600],[7,3100]])nz('bandpass',f,14,at(k),.16,.16);if(hi)for(const k of[3,5])bell(900,at(k),.12,.014,B.arp);for(let k=0;k<8;k++)nz('highpass',7000,.5,at(k),.025,.018);break;
+       case'disco':for(let k=0;k<8;k++)osc('sawtooth',N(ch,k%2?-1:-2),at(k),.004,.17,.14,B.bass,700,2);for(let k=0;k<8;k+=2)kick(at(k),.32);for(let k=1;k<8;k+=2)nz('highpass',7200,.5,at(k),.07,.040);for(const k of[2,6])nz('bandpass',1500,.8,at(k),.12,.085);for(const k of[1,4,7])for(const z of tri)osc('sawtooth',N(z),at(k),.006,.15,.022,B.arp,2400,1);break;
+       case'lava':hum('sawtooth',N(ch,-1),A,n8*e,.030,B.pad,520);hum('sine',N(1,-1),A,n8*e,.09,B.pad,300);hum('triangle',N(ch+4,0),A,n8*e,.016,B.pad,600);for(const[k,v,f]of[[0,.42,62],[3,.22,92],[4,.30,74],[6,hi?.24:0,104]])v&&kick(at(k),v,f);break;
+       default:for(const z of[ch,ch+2,ch+4,ch+6])hum('triangle',N(z),A,n8*e,.022,B.pad,1100);hum('sine',N(ch,-1),A,n8*e,.06,B.pad,500);[0,2,4,6].forEach(k=>osc('sine',N(tri[(k/2+i)%3]+7,1),at(k),.01,.7,.026,B.arp))}});
+    return L}
+  const len=S=>{const t=T[S];return t.m.split(' ').length*(t.n||8)*30/t.b};
+  // хвост эха последнего такта приклеиваем к началу, поэтому круг без щелчка и без дыры. Громкость у всех десяти ровняем
+  async function bake(S){const TAIL=3.2,L=len(S);let c;for(const sr of[24000,44100])try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,Math.ceil((L+TAIL)*sr),sr);break}catch(e){}
+    const nb=c.createBuffer(1,c.sampleRate*1.5|0,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;score(c,S,nb);const r=await new Promise((ok,no)=>{c.oncomplete=e=>ok(e.renderedBuffer);const p=c.startRendering();p&&p.catch&&p.then(ok,no)});
+    // меряем громкость без низов: динамик телефона их не играет
+    const n=Math.round(L*c.sampleRate),b=c.createBuffer(2,n,c.sampleRate),hp=Math.exp(-TAU*260/c.sampleRate);let e2=0,pk=0;for(let k=0;k<2;k++){const s=r.getChannelData(k),o=b.getChannelData(k);o.set(s.subarray(0,n));for(let i=n;i<s.length;i++)o[i-n]+=s[i];let x1=0,y1=0;for(let i=0;i<n;i++){y1=hp*(y1+o[i]-x1);x1=o[i];e2+=y1*y1;pk=Math.max(pk,Math.abs(o[i]))}}
+    const g=Math.min(.050/Math.sqrt(e2/n/2+1e-9),.9/(pk||1));for(let k=0;k<2;k++){const o=b.getChannelData(k);for(let i=0;i<n;i++)o[i]*=g}return b}
+  const mem=new Map;let on=true,want=null,now=null,job=0;
+  function get(S){if(mem.has(S)){const p=mem.get(S);mem.delete(S);mem.set(S,p);return p}const p=bake(S);mem.set(S,p);p.catch(()=>mem.delete(S));while(mem.size>2)mem.delete(mem.keys().next().value);return p}
+  function stop(f=.9){if(!now)return;const n=now,t=AU.c.currentTime;now=null;n.g.gain.cancelScheduledValues(t);n.g.gain.setTargetAtTime(0,t,f/3);try{n.s.stop(t+f*1.5)}catch(e){}}
+  async function go(){if(!AU.c||!AU.on||!on||!want||IDENT.on)return;const[S,rate]=want;if(now&&now.S===S){if(now.rate!==rate){now.rate=rate;now.s.playbackRate.setTargetAtTime(rate,AU.c.currentTime,.4)}return}const me=++job;let b;try{b=await get(S)}catch(e){return}if(me!==job||!on||!AU.on||!AU.c)return;stop();const c=AU.c,s=c.createBufferSource(),g=c.createGain(),t=c.currentTime;s.buffer=b;s.loop=true;s.playbackRate.value=rate;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+1.6);s.connect(g);g.connect(AU.m);s.start();now={S,s,g,rate}}
+  return{want(S,boss){want=[S,boss?1.0595:1];go()},go,stop(){job++;if(AU.c)stop(.3)},set(v){on=v;v?go():this.stop()},get on(){return on},bake,len,T,get now(){return now}}})();

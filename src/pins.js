@@ -7,7 +7,9 @@ const qmat=q=>{const[x,y,z,w]=q;return[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),2*(
 const mv3=(m,v)=>[m[0]*v[0]+m[3]*v[1]+m[6]*v[2],m[1]*v[0]+m[4]*v[1]+m[7]*v[2],m[2]*v[0]+m[5]*v[1]+m[8]*v[2]];
 const mtv=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
 const qrot=(q,w,dt)=>{const d=qmul([w[0],w[1],w[2],0],q);return qnorm(q.map((x,i)=>x+d[i]*dt*.5))};
-const pinsFor=pp=>pp.map(q=>({x:add(q,[0,PC,0]),q:[0,0,0,1],v:[0,0,0],w:[0,0,0],m:qmat([0,0,0,1]),on:false,up:true}));
+// кегли стоят лицом туда, откуда игрок смотрит в конце дорожки
+let YAW=0;const yawq=a=>{const t=(a-90)*DEG/2;return[0,Math.sin(t),0,Math.cos(t)]};
+const pinsFor=pp=>pp.map(q=>({x:add(q,[0,PC,0]),q:yawq(YAW),v:[0,0,0],w:[0,0,0],m:qmat(yawq(YAW)),on:false,up:true}));
 const invI=(b,v)=>{const l=mtv(b.m,v);return mv3(b.m,[l[0]*IXZ,l[1]*IY,l[2]*IXZ])};
 const velAt=(b,r)=>add(b.v,cross(b.w,r));
 // удар по телу в точке r вдоль n с трением

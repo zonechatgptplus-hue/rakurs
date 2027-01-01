@@ -56,18 +56,19 @@ function tgInit(){const t=window.Telegram&&Telegram.WebApp;if(!t||!t.initData&&t
 .cn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 7px;border-radius:17px;background:var(--pap);color:var(--ink);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 .cn svg,#hC svg,#cM svg{width:22px;height:22px;flex:none}
 #coin{position:fixed;left:14px;top:70px;z-index:2;pointer-events:none}
-body[data-ov=home] #coin,body[data-ov=card] #coin{left:auto;right:14px;top:14px}body[data-ov=sheet] #coin{display:none}
+body[data-ov=home] #coin,body[data-ov=shop] #coin,body[data-ov=card] #coin{left:auto;right:14px;top:14px}body[data-ov=sheet] #coin,body[data-ov=mine] #coin,body[data-ov=edit] #coin{display:none}
 #coin.pop{animation:cp .42s cubic-bezier(.2,1.6,.4,1)}@keyframes cp{40%{transform:scale(1.18)}}
 #hC{display:inline-flex;align-items:center;gap:4px;height:18px;font-weight:700}#hC svg{width:17px;height:17px}
 #bHint[aria-pressed=true] .ic{background:var(--acc);color:var(--on)}#bot{align-items:flex-start}#bGo{align-self:center}
 #cM{display:flex;justify-content:center;align-items:center;gap:7px;margin:-4px 0 14px;font-weight:900;font-size:24px;animation:up .25s .12s backwards}#cM:empty{display:none}#cM svg{width:28px;height:28px}
 #tip{position:fixed;left:20px;right:20px;bottom:128px;margin:auto;width:fit-content;max-width:340px;padding:10px 16px;border-radius:14px;background:var(--pap);font-weight:600;font-size:15px;line-height:1.3;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
 #tip.on{opacity:1;transform:none}
+#bm{position:fixed;top:96px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}#bm:empty{display:none}#bm u{width:min(46vw,200px);height:10px;border-radius:5px;background:var(--pap);overflow:hidden}#bm i{display:block;height:100%;background:var(--acc);transform-origin:left}#bm s{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--pap)}#bm s.z{background:var(--pap);opacity:.55}
 #dial{position:fixed;right:14px;top:78px;width:104px;display:none;text-align:center;font-size:13px;font-weight:700;line-height:1.15;pointer-events:none}
 #dial.on{display:block}#dial svg{display:block;width:104px;height:104px}
 #dial .p{fill:var(--pap)}#dial .c{fill:var(--ink)}#dial #ring{fill:none;stroke:var(--acc);stroke-width:5}#dial.hit #ring{stroke-width:9}
-body[data-ov=home] .play,body[data-ov=sheet] .play,body[data-ov=card] .play{opacity:0;pointer-events:none}
-body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play *{pointer-events:none}
+body[data-ov=home] .play,body[data-ov=mine] .play,body[data-ov=edit] .play,body[data-ov=shop] .play,body[data-ov=sheet] .play,body[data-ov=card] .play{opacity:0;pointer-events:none}
+body[data-ov=home] .play *,body[data-ov=mine] .play *,body[data-ov=edit] .play *,body[data-ov=shop] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play *{pointer-events:none}
 </style>
 <header id="top" class="bar play">
  <button class="ic" id="bMenu" aria-label="В меню"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -75,6 +76,8 @@ body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play 
  <button class="ic" id="bSnd" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 </header>
 <div id="stp" class="play"></div>
+<div id="toast" role="status"></div>
+<div id="bm" class="play" role="img"></div>
 <div id="coin" class="cn" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#co"/></svg><b></b></div>
 <div id="dial" class="play"><svg viewBox="-52 -52 104 104"><circle class="p" r="50"/><circle class="c" r="5"/><circle id="ring" r="11"/></svg>Тяни кольцо к точке</div>
 <div id="tip" class="play" role="status"></div>
@@ -97,11 +100,13 @@ body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play 
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc),#000 32%)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sec{min-height:52px;border-radius:26px;background:var(--pap);font-weight:700;font-size:15px;padding:0 10px}
+#bMus{position:absolute;left:14px;top:12px;pointer-events:auto}#bDay{min-height:58px;line-height:1.2}#bDay small{display:flex;justify-content:center;align-items:center;gap:4px;font-size:13px;font-weight:600;margin-top:2px}#bDay small svg{width:15px;height:15px}#bDay.ok{opacity:.82}#cM small{font-size:15px;font-weight:700}.nohint #bHint{visibility:hidden}
 #home footer{text-align:center;font-size:13px;font-weight:700;margin-top:4px}
 </style>
 <main id="home" class="ov on">
  <div><h1 id="mark" aria-label="Ракурс"><span>Ракурс</span><span aria-hidden="true">Ракурс</span><span aria-hidden="true">Ракурс</span></h1><p>Чего не видно, того нет</p></div>
- <div class="stack"><button class="big" id="bPlay">Играть<small id="pS"></small></button><button class="sec" id="bLv">Все главы</button><footer>PVRVDISE</footer></div>
+ <div class="stack"><button class="big" id="bPlay">Играть<small id="pS"></small></button><button class="sec" id="bDay">Дорожка дня<small id="dS"></small></button><div class="two"><button class="sec" id="bLv">Главы</button><button class="sec" id="bShop">Магазин</button></div><button class="sec" id="bEd">Собрать свою дорожку</button><footer>PVRVDISE</footer></div>
+ <button class="ic" id="bMus" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/><path class="x" d="M3.500 3.500l17 17"/></svg></button>
 </main>
 
 <style>
@@ -118,6 +123,20 @@ body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play 
 .fr b{flex:1;display:grid;place-items:center;font-weight:800;font-size:21px}
 .fr i{display:flex;justify-content:center;gap:3px;padding:5px 0;border-top:2px solid var(--dim)}
 .fr svg{height:17px;width:7px;fill:currentColor;opacity:.2}.fr svg.y{opacity:1;fill:var(--acc)}
+.fr .boss{background:var(--acc);color:var(--on)}.fr .boss b svg{width:30px;height:30px;opacity:1;fill:currentColor}.fr .boss svg.y{fill:var(--on)}.fr .boss i{border-color:color-mix(in srgb,var(--on),transparent 70%)}
+#shop{flex-direction:column;justify-content:flex-end;pointer-events:none;z-index:3}#shop>*{pointer-events:auto}#sQ{position:absolute;left:14px;top:12px}
+#shop .pn{width:min(100%,620px);margin:0 auto;height:56%;background:var(--pap);border-radius:26px 26px 0 0;padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px}
+#sT{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--dim);border-radius:22px;padding:4px}#sT button{height:40px;border-radius:20px;font-weight:700;font-size:15px;padding:0}#sT [aria-pressed=true]{background:var(--acc);color:var(--on)}
+#sG{flex:1;grid-auto-rows:max-content;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding:3px}#sG button{padding:0 0 8px;border-radius:16px;background:var(--bg);overflow:hidden;display:grid;justify-items:center;gap:2px}#sG canvas{width:100%;aspect-ratio:1;display:block}#sG .on{box-shadow:0 0 0 3px var(--acc)}#sG b{font-weight:700;font-size:14px;line-height:1.15;margin-top:4px}#sG i{font-style:normal;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;height:20px}#sG i svg,#sB svg{width:18px;height:18px}
+#sB{min-height:58px;font-size:19px;flex:none}#sB svg{width:22px;height:22px;vertical-align:-4px;margin:0 3px}#sB:disabled{background:var(--dim);color:var(--ink);box-shadow:none;transform:none}
+#mine{background:var(--pap);flex-direction:column;overflow-y:auto;touch-action:pan-y;padding:0 16px 28px;z-index:3}#mine>div{width:min(100%,620px);margin:0 auto}#mine header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}#mine h2{margin:0;font-weight:900;font-size:28px;letter-spacing:-.02em}#mine .big{width:100%}
+.ml{display:flex;align-items:center;gap:4px;border-radius:18px;background:var(--bg);color:var(--ink);margin-top:10px;padding:6px 8px 6px 0}.ml>button:first-child{flex:1;text-align:left;padding:10px 6px 10px 16px;min-height:56px}.ml b{display:block;font-weight:800;font-size:18px;line-height:1.2}.ml span{font-size:13.500px;font-weight:600;line-height:1.25;display:block}.ml .ic{width:44px;height:44px}.em{margin:22px 4px;font-weight:600}
+#mine label{display:block;margin:22px 2px 6px;font-weight:700;font-size:15px}.cd{display:flex;gap:8px}.cd input,#eN{flex:1;height:50px;border:0;border-radius:25px;background:var(--dim);color:var(--ink);font:inherit;font-weight:600;padding:0 18px;user-select:text;-webkit-user-select:text;touch-action:auto}.cd .sec{background:var(--acc);color:var(--on);padding:0 20px}input::placeholder{color:var(--ink);opacity:.6}
+#edit{flex-direction:column;justify-content:space-between;pointer-events:none}#edit>*{pointer-events:auto}#edit header{display:flex;gap:10px;align-items:center;padding:12px 14px;width:100%;max-width:760px;margin:0 auto}#eN{height:48px;background:var(--pap);text-align:center;font-weight:700}
+#edit footer{background:var(--pap);border-radius:26px 26px 0 0;padding:12px 12px 18px;width:min(100%,620px);margin:0 auto}#eP{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}#eP button{display:grid;justify-items:center;align-content:center;gap:2px;height:58px;border-radius:14px;background:var(--bg);color:var(--ink);font-weight:700;font-size:13px;padding:0}#eP button:active{transform:scale(.95)}#eP svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#edit .ac{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin-top:10px}#edit .ac .sec{background:var(--dim);padding:0 16px}#edit .ac .big{min-height:52px;font-size:19px}#eU:disabled{opacity:.4}
+#eM{align-self:center;margin:auto 20px 12px;max-width:340px;padding:10px 16px;border-radius:14px;background:var(--pap);font-weight:600;font-size:15px;line-height:1.3;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none!important}#eM.on{opacity:1}
+#toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-8px);z-index:9;max-width:88vw;padding:11px 18px;border-radius:16px;background:var(--ink);color:var(--pap);font-weight:700;font-size:15px;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#toast.on{opacity:1;transform:translate(-50%,0)}
 .lock .th{filter:grayscale(.3) brightness(.62)}.lock{position:relative}.lk{position:absolute;left:50%;top:0;width:46px;margin-left:-23px;aspect-ratio:1;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:translateY(calc((min(100vw - 32px,620px)*190/560 - 46px)/2))}.lock h3{margin-bottom:0}
 #card{align-items:flex-end;justify-content:center;pointer-events:none}
 #card>div{pointer-events:auto;width:min(100%,480px);background:var(--pap);border-radius:26px 26px 0 0;padding:20px 20px 24px;text-align:center;animation:up .32s cubic-bezier(.2,.9,.3,1.1)}
@@ -130,6 +149,9 @@ body[data-ov=home] .play *,body[data-ov=sheet] .play *,body[data-ov=card] .play 
 @media(max-height:560px){#home p,#home footer{display:none}#mark{font-size:54px}#cP svg{height:40px}}
 </style>
 <div id="sheet" class="ov"><div><header><h2>Главы</h2><span class="cn" role="img" style="background:none;margin-left:auto;margin-right:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#co"/></svg><b></b></span><button class="ic" id="sX" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="halls"></div></div></div>
+<div id="shop" class="ov"><button class="ic" id="sQ" aria-label="В меню"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pn"><nav id="sT"></nav><div id="sG"></div><button class="big" id="sB"></button></div></div>
+<div id="mine" class="ov"><div><header><h2>Мои дорожки</h2><button class="ic" id="mX" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><button class="big" id="mN">Собрать новую</button><div id="mL"></div><label for="mC">Друг прислал ссылку или код?</label><div class="cd"><input id="mC" placeholder="Вставь сюда" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sec" id="mO">Открыть</button></div></div></div>
+<div id="edit" class="ov"><header><button class="ic" id="eX" aria-label="К моим дорожкам"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="eN" maxlength="18" placeholder="Название дорожки" autocomplete="off" spellcheck="false"></header><p id="eM" role="status"></p><footer><div id="eP"></div><div class="ac"><button class="sec" id="eU">Отменить</button><button class="sec" id="eS">Стиль: <span id="eH"></span></button><button class="big" id="eG">Пройти</button></div></footer></div>
 <div id="card" class="ov" role="dialog" aria-labelledby="cT"><div><h2 id="cT"></h2><p id="cS"></p><p id="cU"></p><div id="cP" role="img"></div><div id="cM"></div><button class="big" id="cN">Дальше</button><div class="two"><button class="sec" id="cR">Ещё раз</button><button class="sec" id="cL">Все главы</button></div></div></div>
 
 <script>

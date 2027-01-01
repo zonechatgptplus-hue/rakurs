@@ -36,8 +36,12 @@ function flush(lv,f,g,K,T,c){const N=T>0?g:f,F=T>0?f:g,Q=T>0?mad(K,c,T):K;let bi
   for(const P of[N.poly[bi],N.poly[(bi+1)%N.poly.length]]){const X=mad(P,c,(F.d-dot(F.n,P))/dot(F.n,c));if(deep(lv.so[F.so],X)>lv.tol)return false}return true}
 
 // ── шар: K точка касания, V скорость, f опора
-function newBall(lv){const K=lv.s.slice(0,3),V=mul(hd(lv.s[3]),lv.v0||V0);let f=null;for(const g of lv.f)if(g.k==='t'&&Math.abs(dot(g.n,K)-g.d)<.05&&inF(g,K))f=g;return{m:'g',K,V,f,hid:false,gl:0,t:0,st:0,new:true,seen:[f.so],on:new Set,zu:new Set}}
+// новый бросок: обвалившийся пол снова цел
+const heal=lv=>{if(!lv.cl)return;lv.tt={};lv.gone=new Set;lv.f=lv.f0};
+function newBall(lv){heal(lv);const K=lv.s.slice(0,3),V=mul(hd(lv.s[3]),lv.v0||V0);let f=null;for(const g of lv.f)if(g.k==='t'&&Math.abs(dot(g.n,K)-g.d)<.05&&inF(g,K))f=g;return{m:'g',K,V,f,hid:false,gl:0,t:0,st:0,new:true,seen:[f.so],on:new Set,zu:new Set,fl:new Set}}
 function onto(b,g,K){b.f=g;b.K=mad(K,g.n,g.d-dot(g.n,K));const s=len(b.V),h=[b.V[0],0,b.V[2]];const l=len(h);if(l>1e-4){const u=mul(h,1/l),T=norm(mad(u,g.n,-dot(u,g.n)));b.V=mul(T,s*(dot(T,b.V)<0?-1:1))}else b.V=mad(b.V,g.n,-dot(b.V,g.n));b.gl=0;if(!b.seen.includes(g.so))b.seen.push(g.so)}
+// снимок шара у флажка: кнопки, пройденные блоки и ход сохраняются
+const snap=b=>({...b,K:b.K.slice(),V:b.V.slice(),seen:b.seen.slice(),on:new Set(b.on),zu:new Set(b.zu),fl:new Set(b.fl),t:0,st:0,new:true});
 const hitW=(b,n,e)=>{const vn=dot(b.V,n);if(vn>=0)return 0;b.V=mad(b.V,n,-(1+e)*vn);return-vn};
 function realWalls(lv,b,K,ev){for(const f of lv.f){if(f.k!=='w'||f.yb>K[1]+.2||f.gt&&open(f,b.on))continue;const s=dot(f.n,K)-f.d;if(s<-.22||s>=BR)continue;const Q=mad(K,f.n,-s);Q[1]+=.13;if(!inF(f,Q))continue;K=mad(K,f.n,BR-s);const j=hitW(b,f.n,b.m==='a'?.6:1);if(j>.4)ev&&ev('bump',f.so,j)}return K}
 // ── цветной блок как предмет на полу. Его низ, перенесённый взглядом на пол под шаром, упирается в шар со всех сторон
@@ -57,7 +61,10 @@ function shove(lv,b,c,ev){if(b.m!=='g'||b.f.n[1]<.95)return null;lv.op=b.on;let 
 // Часы мира lv.w идут всегда, даже когда шар замер: это и даёт переждать створку или прокатиться на пароме
 const phase=(w,P,ph)=>((w/P+ph)%1+1)%1,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const slide=(m,w)=>{const f=phase(w,m[2],m[3]),[a,b,c,d]=m[4];return f<a?0:f<b?sm((f-a)/(b-a)):f<c?1:f<d?1-sm((f-c)/(d-c)):0};
-function move(lv,b,dt){lv.w+=dt;for(const m of lv.mv){const p=lv.so[m[0]],k=slide(m,lv.w),o=mul(m[1],k),was=p.off||ZERO,d=sub(o,was);if(p.off&&!d[0]&&!d[1]&&!d[2])continue;p.off=o;p.x=p.o[0]+o[0];p.z=p.o[1]+o[2];p.yb=p.o[2]+o[1];if(m[1][1])p.pts=p.o[3].map(([u,y])=>[u,y+o[1]]);
+// cl: пол рушится через столько секунд после первого касания (вместе с тем, что на нём стоит) · mp: кегли ездят, [куда, период, сдвиг, остановки]
+function move(lv,b,dt){lv.w+=dt;if(lv.mp){const o=mul(lv.mp[0],slide([0,0,lv.mp[1],lv.mp[2],lv.mp[3]],lv.w));lv.pp=lv.pp0.map(q=>add(q,o))}
+  if(lv.cl&&b&&(b.m==='g'||b.m==='a')){const s=b.m==='g'?b.f.so:-1;if(s>=0&&!lv.pd.includes(s)&&lv.tt[s]===undefined)lv.tt[s]=0;let drop=false;for(const i in lv.tt){const was=lv.tt[i];lv.tt[i]+=dt;if(was<lv.cl&&lv.tt[i]>=lv.cl&&+i!==lv.ps0){lv.gone.add(+i);for(const j of lv.up[i])lv.gone.add(j);drop=true}}if(drop){lv.f=lv.f0.filter(q=>!lv.gone.has(q.so));if(b.m==='g'&&lv.gone.has(b.f.so)){b.m='a';b.V=mul(b.V,.2)}}}
+  for(const m of lv.mv){const p=lv.so[m[0]],k=slide(m,lv.w),o=mul(m[1],k),was=p.off||ZERO,d=sub(o,was);if(p.off&&!d[0]&&!d[1]&&!d[2])continue;p.off=o;p.x=p.o[0]+o[0];p.z=p.o[1]+o[2];p.yb=p.o[2]+o[1];if(m[1][1])p.pts=p.o[3].map(([u,y])=>[u,y+o[1]]);
     for(const q of p.mf){q.poly=q.o[0].map(v=>add(v,o));q.d=dot(q.n,q.poly[0]);if(q.k==='w'){q.e=add(q.o[1],o);q.yb=p.yb}}
     if(b&&b.m==='g'){if(b.f.so===m[0])b.K=add(b.K,d);else{const V=b.V;b.K=realWalls(lv,b,b.K,null);b.V=V}}}}
 const along=(lv,b,r)=>{const p=lv.so[r];return(b.K[0]-p.x)*p.D[0]+(b.K[2]-p.z)*p.D[2]};
@@ -67,6 +74,7 @@ const along=(lv,b,r)=>{const p=lv.so[r];return(b.K[0]-p.x)*p.D[0]+(b.K[2]-p.z)*p
 const aim=(lv,e)=>e.a2!==undefined&&phase(lv.w,e.P,e.ph)>=.5?e.a2:e.a;
 function zones(lv,b,ev){const K=b.K;for(let i=0;i<lv.e.length;i++){const e=lv.e[i];if(Math.abs(K[1]-e.y)>.1)continue;const x=K[0]-e.x,z=K[2]-e.z;
     if(e.k==='c'){const D=hd(e.r||0),S=hs(e.r||0),u=x*D[0]+z*D[2],s=x*S[0]+z*S[2];if(Math.abs(u)<e.d/2&&Math.abs(s)<e.w/2){const A=hd(e.a);b.K=mad(b.K,A,e.v*DT);if(!b.zu.has(i)){b.zu.add(i);ev&&ev('belt',i)}}else b.zu.delete(i);continue}
+    if(e.k==='f'){const D=hd(e.r),S=hs(e.r);if(!b.fl.has(i)&&Math.abs(x*D[0]+z*D[2])<.2&&Math.abs(x*S[0]+z*S[2])<e.w/2&&dot(b.V,D)>.1){b.fl.add(i);ev&&ev('flag',i)}continue}
     const d=Math.hypot(x,z);if(d>.62){b.zu.delete(i);continue}if(b.zu.has(i))continue;
     if(e.k==='b'){if(d<.46&&!b.on.has(e.g)){b.on.add(e.g);b.zu.add(i);ev&&ev('btn',i)}continue}
     if(d>.46||x*b.V[0]+z*b.V[2]<0)continue;b.zu.add(i);const sp=len(b.V);
@@ -117,5 +125,6 @@ function build(d0){const def=plan(d0),so=[...(def.b||[]).map(a=>box(...a)),...(d
   for(const m of def.mv||[]){const p=so[m[0]];for(const[u,y]of[p.pts[0],p.pts.at(-1)])for(const s of[-p.w/2,p.w/2])pts.push(add(p.at(u,s,y),m[1]))}
   const[px,py,pz,pa,pn]=def.p,D=hd(pa),S=hs(pa),pp=RACK(pn).map(([r,c])=>[px+D[0]*r+S[0]*c,py,pz+D[2]*r+S[2]*c]);let ps=0;f.forEach(q=>{if(q.k==='t'&&Math.abs(dot(q.n,[px,py,pz])-q.d)<.05&&inF(q,[px,py,pz]))ps=q.so});pp.forEach(q=>pts.push(add(q,[0,1,0])));
   const mn=[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),mx=[0,1,2].map(i=>Math.max(...pts.map(p=>p[i]))),mid=mul(add(mn,mx),.5);let rh=0;for(const p of pts)rh=Math.max(rh,Math.hypot(p[0]-mid[0],p[2]-mid[2]));
-  return{...def,mv:def.mv||(def.e||[]).some(e=>e.P)&&[]||null,w:0,e:def.e||[],tol:clamp(rh*.0112,.05,.085),so,f,pp,ps,lo,pts,mid,rh,hy:(mx[1]-mn[1])/2}}
+  const up=so.map((p,i)=>so.flatMap((q,j)=>{if(i===j||(def.pd||[]).includes(j)||Math.abs(q.yb-p.pts[0][1])>.03)return[];const x=q.x-p.x,z=q.z-p.z;return Math.abs(x*p.D[0]+z*p.D[2])<p.pts.at(-1)[0]+.1&&Math.abs(x*p.S[0]+z*p.S[2])<p.w/2+.1?[j]:[]}));
+  return{...def,f0:f,up,tt:{},gone:new Set,ps0:ps,pp0:pp,mv:def.mv||((def.e||[]).some(e=>e.P)||def.mp||def.cl)&&[]||null,w:0,e:def.e||[],tol:clamp(rh*.0112,.05,.085),so,f,pp,ps,lo,pts,mid,rh,hy:(mx[1]-mn[1])/2}}
 function run(lv,c,tm=9,b=newBall(lv)){for(let i=tm/DT|0;i--;){step(lv,b,c);if(b.m==='pins'||b.m==='dead')break}return b}
