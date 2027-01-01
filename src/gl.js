@@ -62,7 +62,7 @@ void main(){if(uKd>0){o=mat(vQ*vec2(8.,2.));return;}float s=vQ.x*8.,x=vQ.y*2.,b=
  vec3 p=vec3(s*.55+t*40.,x*9.+t*20.,t*9.);float g=fbm(p),r=.5+.5*sin((x*26.+g*7.+t*20.)*1.5);float fine=ns(vec3(s*5.+t*9.,x*120.,t*5.));
  float m=clamp(t*.55+g*.38+r*.16-.12,0.,1.);vec3 c=mix(uW0,uW1,m);c*=.90+.2*fine*mix(1.,.7,t);c=mix(c,uW2,smoothstep(.62,.95,r*g*1.7)*.35);
  float ln=max(smoothstep(.465,.5,abs(fx-.5)),smoothstep(.022,.0,min(fs,4.-fs)));c=mix(c,uW2,ln*.75);o=vec4(sqrt(c),t);}`;
-const F_LANE=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform sampler2D uTx;uniform vec3 uInk,uGl,uP0,uP1,uBall,uBc,uW2;uniform float uWr,uBr,uLit,uSeed,uSt,uPad;uniform vec2 uDim;uniform vec3 uPc,uPt,uMk,uW0,uW1;uniform int uKd;uniform float uEd,uGls;uniform vec3 uGc;uniform int uK;uniform vec3 uA[10],uB[10];
+const F_LANE=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform sampler2D uTx;uniform vec3 uInk,uGl,uP0,uP1,uBall,uBc,uW2;uniform float uWr,uBr,uLit,uSeed,uSt,uPad;uniform vec2 uDim;uniform vec3 uPc,uPt,uMk,uW0,uW1;uniform int uKd;uniform float uEd,uGls;uniform vec3 uGc;uniform int uK;uniform vec3 uA[10],uB[10];uniform int uNd;uniform vec3 uDp[6],uDh[6],uDc[6];
 float tri(vec2 p,float l,float w){float e=fwidth(p.x)*.8+.002;float k=w*(1.-clamp(p.x/l,0.,1.));return smoothstep(e,-e,abs(p.y)-k*.5)*smoothstep(-e,e,p.x)*smoothstep(e,-e,p.x-l);}
 float capd(vec3 x,vec3 d,vec3 a,vec3 b,out float tt){vec3 u=b-a,w=x-a;float A=dot(u,u),B=dot(u,d),D=dot(u,w),E=dot(d,w),q=A-B*B;float s=clamp((D-B*E)/max(q,1e-4),0.,1.);tt=max(dot(a+u*s-x,d),0.);return length(x+d*tt-a-u*s);}
 void main(){vec3 N=normalize(vN);float top=step(vU.z,.5);float s=vU.x,x=vU.y;vec3 c;float bl=0.;
@@ -85,6 +85,10 @@ void main(){vec3 N=normalize(vN);float top=step(vU.z,.5);float s=vU.x,x=vU.y;vec
   float lit=max(ar*(.35+.65*uLit),ln*uLit*.8);c=mix(c,gc*mix(.9,1.5,uNight),lit*.94);bl=max(bl,lit*mix(.55,1.,uNight)*(.55+.45*wv));
   c+=uGl*uLit*.04;c+=uInk*ln*.5*(1.-uLit)*uEd;bl+=ln*.25*uEd;
   c*=1.+.12*smoothstep(.022,.0,bd);
+  // свет из дверей ложится на пол, под трамплином тень. uDh: курс и вид (0 вход, 1 выход, 2 трамплин)
+  for(int i=0;i<uNd;i++){vec3 q=vP-uDp[i];float u=dot(q.xz,uDh[i].xy),v=abs(q.x*uDh[i].y-q.z*uDh[i].x),k=uDh[i].z;if(abs(q.y)>.08)continue;
+   if(k>1.5){c*=1.-.55*smoothstep(1.10,.65,v)*smoothstep(.86,.50,abs(u));continue;}
+   float w=.48+.42*abs(u),g=smoothstep(w+.16,w-.22,v)*exp(-u*u*.95)*(.9+.1*sin(uT*3.+float(i)));c+=uDc[i]*(alb*2.2+.20)*g*(k<.5?1.:.8);bl=max(bl,g*.24);}
 }else{float y=vU.w,l=vU.z<1.5?s:x;vec3 alb,em=vec3(0);float gs=0.;
   if(uPad>1.5){float q=abs(fract(l*4.5)-.5);alb=uGc*(.22+.78*smoothstep(.30,.24,q));alb=mix(alb,uGc*1.1,smoothstep(.13,.11,y));em=alb*.3;bl=.18;}
   else if(uPad>.5){float q=abs(fract(l*4.)-.5);alb=uPc*(1.-.45*smoothstep(.36,.5,q));alb=mix(alb,uPt,smoothstep(.10,.09,y));if(uKd==4)alb=mix(alb,uPt,smoothstep(.02,-.02,abs(fract((l+y)*1.6)-.5)-.25)*step(.1,y));}
@@ -100,9 +104,9 @@ void main(){vec3 N=normalize(vN);float top=step(vU.z,.5);float s=vU.x,x=vU.y;vec
   if(uEd>0.){float g=smoothstep(.09,.03,abs(y-.07))*uEd;c=mix(c,mix(uInk*1.3,uGl*1.3,uLit),g);bl=max(bl,g*mix(.35,.9,uLit));}else if(uLit>.01)c=mix(c,uGl,smoothstep(.05,.02,y)*uLit*.6);}
  c=mix(c,vec3(1.,.10,.03)*(.35+c),uWr*.72);bl=max(bl,uWr*.45);
  o=fin(c,bl);}`;
-const F_BALL=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform vec3 uB0,uB1,uB2,uLn;uniform float uAir;uniform mat3 uM;uniform int uBk;
+const F_BALL=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform vec3 uB0,uB1,uB2,uLn;uniform float uAir;uniform mat3 uM;uniform int uBk;uniform vec4 uCp;
 float petal(vec3 p,vec3 ax,vec3 u,float n,float R){vec3 v=cross(ax,u);float t=atan(dot(p,v),dot(p,u)),l=acos(clamp(dot(p,ax),-1.,1.));return smoothstep(.02,-.02,l-R*(.35+.65*pow(abs(cos(t*n*.5)),.8)));}
-void main(){vec3 N=normalize(vN),p=normalize(vL);vec3 c,em=vec3(0);float bl=0.,met=0.,ho=1.;
+void main(){if(dot(vP,uCp.xyz)<uCp.w)discard;vec3 N=normalize(vN),p=normalize(vL);vec3 c,em=vec3(0);float bl=0.,met=0.,ho=1.;
  if(uBk==0||uBk==2){vec3 q=p*.95+2.;float a=ns(q*1.6)*.7+ns(q*3.1)*.3;vec3 w=vec3(a,ns(q*1.7+vec3(5.2,1.3,a*2.)),ns(q*1.5+vec3(1.7,9.2,2.8)));float f=ns(q*1.5+w*3.2)*.72+ns(q*3.4+w*4.)*.28;
   vec3 b=mix(uB0,uB1,smoothstep(.34,.74,f));float v=pow(1.-abs(2.*(ns(q*1.7+w*3.6)*.8+ns(q*4.+w*2.)*.2)-1.),14.);c=mix(b,uB2,v*.72);if(uBk==2){em=b*.55;bl=.55;}}
  else if(uBk==1){float s1=ns(p*9.+3.),s2=ns(p*14.+9.),s3=ns(p*6.+20.);c=mix(uB0,uB1,smoothstep(.60,.68,s1)*.9);c=mix(c,uB2,smoothstep(.70,.76,s2));c=mix(c,uB2*.35,smoothstep(.76,.80,s3)*.8);}
@@ -154,22 +158,35 @@ void main(){if(uGh>0.&&fract((gl_FragCoord.y+gl_FragCoord.x*.35)*.055-uT*1.3)<.1
  float nl=dot(N,uL),nv=max(dot(N,uC),0.);float ao=mix(.55,1.,smoothstep(.0,.35,y));vec3 amb=mix(mix(uE0,uLn,.6),uE1,smoothstep(-.8,.7,N.y))*ao;
  float wr=max((nl+.28)/1.28,0.);vec3 R=reflect(-uC,N);float F=.05+.75*pow(1.-nv,5.);vec3 ev=env(R);ev=mix(uLn*.8,ev,smoothstep(-.3,.1,R.y));
  vec3 c=a*(amb*.66+wr*uKl*.80)*(1.-met*.7)+a*ev*met*1.05;c+=ev*min(F*gls,.9)*ao*(1.-met*.4);c+=pow(max(dot(R,uL),0.),140.)*1.1*min(gls,1.4);c+=em*ao;o=fin(c,bl);}`;
-// предметы на полу: 0 стрелка, 1 трамплин, 2 кнопка, 3 портал, 4 конвейер, 5 выход портала
+// размеры двери (пол-ширины и высота проёма) и доски трамплина (пол-ширины и длина) одни для сеток и шейдеров
+const DRW=.46,DRH=1.66,SBW=.48,SBL=1.34,DIM=`const float DRW=${DRW.toFixed(3)},DRH=${DRH.toFixed(3)},SBW=${SBW.toFixed(3)},SBL=${SBL.toFixed(3)};`;
+// предметы на полу: 0 стрелка, 1 доска трамплина, 2 кнопка, 3 рама двери, 4 конвейер, 5 пружина, 10 основание трамплина
 const F_EL=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform int uKe;uniform vec3 uC1,uC2,uBall;uniform float uOn,uBr;uniform vec2 uSz;
+${DIM}
 float ch(vec2 p,float w){return smoothstep(w+.02,w-.01,abs(p.y+abs(p.x)*.9));}
 void main(){vec3 N=normalize(vN);vec2 p=vL.xz;float l=length(p),bl=0.;vec3 a=uC2,em=vec3(0);float top=step(.5,N.y);
  if(uKe==0){a=uC2;float k=0.;for(int i=0;i<2;i++){float f=float(i);k=max(k,ch(p-vec2(0.,.16-.27*f),.062)*step(abs(p.x),.25)*(.35+.65*step(.5,fract(uT*1.1-f*.5+.5))));}float m=max(k,smoothstep(.03,.02,abs(l-.43)));a=mix(a,uC1,m*top);em=uC1*m*top*.55;bl=m*top*.45;}
- else if(uKe==1){float w=.5+.5*cos(l*44.-uT*5.);a=mix(uC2,uC1,smoothstep(.45,.62,w)*step(l,.44));a=mix(a,vec3(1),ch(p-vec2(0.,.06),.05)*step(abs(p.x),.17));em=a*(.12+uOn*.9);bl=.12+uOn*.7;}
+ else if(uKe==1){float t=step(-.002,vL.y),e=min(min(SBW-abs(p.x),p.y),SBL-p.y),k=0.;a=uC2;for(int i=0;i<3;i++){float f=float(i);k=max(k,ch(p/1.2-vec2(0.,.40+.27*f),.078)*step(abs(p.x),.33)*(.45+.55*smoothstep(.0,.25,fract(uT*.9-f*.25))));}
+  k=max(k,smoothstep(.055,.040,e));a=mix(a,uC1,k*t);em=uC1*k*t*(.35+uOn*.6);bl=k*t*(.25+uOn*.35);if(t<.5){a=mix(uC1*.75,uC2,step(abs(p.x),SBW-.001));}top=1.;}
+ else if(uKe==5){vec3 R=env(reflect(-uC,N));float f=pow(1.-max(dot(N,uC),0.),3.);a=vec3(.60,.64,.70)*(.35+.65*smoothstep(-.7,.6,N.y));em=R*(.30+.5*f)*(.45+.55*smoothstep(-.8,.2,N.y))+uC1*uOn*.35;bl=uOn*.22;top=1.;}
+ else if(uKe==10){float k=step(.5,fract((p.x+p.y)*3.2));a=mix(uC2*.8,uC1,k*step(.5,N.y));top=1.;}
  else if(uKe==7){vec2 q=vec2(floor(p.x*6.66),floor((p.y+.2)*7.5));float k=mod(q.x+q.y,2.);a=mix(vec3(.05),vec3(.95),k);a=mix(a,mix(uC1*.6,uC1,k),uOn);em=uC1*uOn*k*.35*top;bl=uOn*k*.25*top;}
  else if(uKe==8){a=mix(vec3(.9),uC1,uOn);em=a*.15;top=1.;}
  else if(uKe==9){a=uC1;em=uC1*(.25+.35*uOn);bl=uOn*.35;top=1.;}
  else if(uKe==6){float m=smoothstep(.27,.26,l),x=smoothstep(.055,.035,min(abs(p.x-p.y),abs(p.x+p.y))*.707)*step(l,.19);a=mix(uC2,uC1,m*top);a=mix(a,vec3(1),x*top);em=a*m*top*mix(.25+.2*sin(uT*6.),.05,uOn);bl=m*top*.2;}
  else if(uKe==2){float m=smoothstep(.27,.26,l);a=mix(uC2,uC1,m*top);float pu=.35+.35*sin(uT*4.);em=uC1*m*top*mix(pu,.05,uOn);bl=m*top*mix(pu,.0,uOn);a=mix(a,a*.45,uOn*m*top);}
- else if(uKe==3||uKe==5){float t=atan(p.y,p.x),s=.5+.5*sin(t*3.+(uKe==3?1.:-1.)*(l*22.)+uT*(uKe==3?5.:-3.5));vec3 c=mix(uC2,uC1,s*smoothstep(.5,.1,l)+.12);c=mix(c,vec3(1),smoothstep(.16,.0,l)*.8);a=c*.4;em=c*(uKe==3?.85:.5)+vec3(1)*uOn;float e=smoothstep(.035,.02,abs(l-.45));em+=uC1*e;bl=(uKe==3?.65:.35)*top;}
+ else if(uKe==3){float x=abs(vL.x),e=max(x-DRW,vL.y-DRH),z=smoothstep(.052,.036,e)*step(.5,abs(N.z))+step(e,.002);z=max(z,smoothstep(.020,.008,abs(e-.095))*.55*step(.5,abs(N.z)));if(vL.y<.03&&x<DRW-.001)z=1.;if(abs(N.x)>.5||N.y>.5)z=max(z,smoothstep(.034,.022,abs(vL.z)));a=mix(uC2,uC1,clamp(z,0.,1.));em=uC1*min(z,1.)*(1.05+uOn*1.2);bl=min(z,1.)*(.55+uOn*.4);top=1.;}
  else{vec2 q=vec2(p.y,p.x);float v=fract(p.x*1.35-uT*uOn*1.0);float k=ch(vec2(mod(q.x+.3,.6)-.3,0.),0.)*0.;vec2 c=vec2(mod(p.y+.35,.70)-.35,(v-.5)/1.35);k=ch(c.xy,.055)*step(abs(c.x),.24);a=uC2*(.75+.25*step(.5,fract(p.x*6.-uT*uOn*4.44)));a=mix(a,uC1,k);float e=smoothstep(.09,.07,uSz.y-abs(p.y));a=mix(a,uC1*.8,1.-e>.5?0.:1.);em=uC1*k*.3;bl=k*.2;}
  if(top<.5){a=uC2*.7;em=vec3(0);bl=0.;}
  float sh=1.;if(uBr>0.){vec3 D=uBall-vP;float b=dot(D,uL),d=sqrt(max(dot(D,D)-b*b,0.));sh=1.-smoothstep(uBr+.03,uBr-.08,d)*step(0.,b)*.7;}
  vec3 c=a*(mix(uE0,uE1,.5+.5*N.y)*.62+max(dot(N,uL),0.)*uKl*sh)+em;c+=env(reflect(-uC,N))*.05;o=fin(c,bl);}`;
+// свет в проёме двери: рамки бегут внутрь у входа и наружу у выхода
+const F_DR=COMMON+`in vec3 vP,vN,vL;in vec4 vU;out vec4 o;uniform vec3 uC1;uniform float uOn,uDi;
+${DIM}
+void main(){vec2 p=vec2(vL.x,vL.y-DRH*.5),q=vec2(DRW,DRH*.5)-abs(p);float d=min(q.x,q.y),n=ns(vec3(p*2.6,uT*.45))-.5;float r=fract(d*3.4-uDi*uT*.62+n*.55);float g=smoothstep(.0,.20,r)*smoothstep(.62,.20,r);
+ float co=smoothstep(.0,DRW*1.05,d+n*.16),ed=smoothstep(.11,.0,d),sp=smoothstep(.74,.97,ns(vec3(p.x*9.,p.y*9.-uDi*uT*1.2,uT*.7)));
+ vec3 c=uC1*(.55+.95*g+1.2*ed)+mix(uC1,vec3(1),.65)*(co*co*1.25+g*co*.45+sp*.5)+vec3(1)*uOn*.8;float a=clamp(.74+.14*g+.22*ed+.12*co+uOn,0.,1.);
+ o=vec4(sqrt(clamp(c/(1.+max(0.,max(c.r,max(c.g,c.b))-.9)*.4),0.,1.))*a,a);}`;
 const F_BG=`#version 300 es
 precision highp float;precision highp int;in vec2 vQ;out vec4 o;uniform vec3 uB0,uB1,uDs;uniform vec2 uAs,uPx;uniform float uNight,uT;uniform int uKb;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -223,7 +240,7 @@ function prog(n,vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SH
   for(let i=0;i<k;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');u[nm]={l:gl.getUniformLocation(p,a.name),t:a.type}}progs[n]={p,u}}
 function use(n){cur=progs[n];gl.useProgram(cur.p)}
 function set(o){for(const k in o){const u=cur.u[k];if(!u)continue;const v=o[k];switch(u.t){case gl.FLOAT:gl.uniform1f(u.l,v);break;case gl.INT:case gl.SAMPLER_2D:gl.uniform1i(u.l,v);break;case gl.FLOAT_VEC2:gl.uniform2fv(u.l,v);break;case gl.FLOAT_VEC3:gl.uniform3fv(u.l,v);break;case gl.FLOAT_VEC4:gl.uniform4fv(u.l,v);break;case gl.FLOAT_MAT3:gl.uniformMatrix3fv(u.l,false,v)}}}
-for(const[n,v,f]of[['wood',FULL,F_WOOD],['lane',VS,F_LANE],['ball',VS,F_BALL],['pin',VS,F_PIN],['el',VS,F_EL],['bg',FULL,F_BG],['pt',V_PT,F_PT],['br',FULL,F_BR],['bl',FULL,F_BL],['out',FULL,F_OUT]])prog(n,v,f);
+for(const[n,v,f]of[['wood',FULL,F_WOOD],['lane',VS,F_LANE],['ball',VS,F_BALL],['pin',VS,F_PIN],['el',VS,F_EL],['dr',VS,F_DR],['bg',FULL,F_BG],['pt',V_PT,F_PT],['br',FULL,F_BR],['bl',FULL,F_BL],['out',FULL,F_OUT]])prog(n,v,f);
 
 // ── сетки: позиция, нормаль, (вдоль, поперёк, грань, глубина)
 function mesh(v,ix){const a=gl.createVertexArray();gl.bindVertexArray(a);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
@@ -249,8 +266,14 @@ function pinMesh([PROF,A,flat]){if(flat){const v=[],ix=[];for(let j=0;j<PROF.len
   const v=[],ix=[];pr.forEach((p,j)=>{const a=pr[Math.max(0,j-1)],b=pr[Math.min(pr.length-1,j+1)];let ny=-(b[1]-a[1]),nr=b[0]-a[0];const l=Math.hypot(ny,nr)||1;ny/=l;nr/=l;for(let i=0;i<=A;i++){const f=i/A*TAU,c=Math.cos(f),s=Math.sin(f);v.push(p[1]*c*PSC,(p[0]-.483)*PSC,p[1]*s*PSC,nr*c,ny,nr*s,0,0,0,0);if(i<A&&j<pr.length-1){const q=j*(A+1)+i;ix.push(q,q+A+1,q+1,q+1,q+A+1,q+A+2)}}});return mesh(v,ix)}
 const discMesh=(R,h)=>{const v=[],ix=[],A=40;const vt=(p,n)=>{v.push(...p,...n,0,0,0,0);return v.length/10-1},c=vt([0,h,0],UP);let q=null;for(let i=0;i<=A;i++){const f=i/A*TAU,x=Math.cos(f),z=Math.sin(f),k=[vt([x*R,h,z*R],UP),vt([x*R,h,z*R],[x,0,z]),vt([x*R,0,z*R],[x,0,z])];if(q)ix.push(c,q[0],k[0],q[1],q[2],k[2],q[1],k[2],k[1]);q=k}return mesh(v,ix)};
 const plateMesh=(w,d,h)=>{const v=[],ix=[];const f=(a,b,c,e,n)=>{const k=v.length/10;for(const p of[a,b,c,e])v.push(...p,...n,0,0,0,0);ix.push(k,k+1,k+2,k,k+2,k+3)},x=w/2,z=d/2;f([-x,h,-z],[x,h,-z],[x,h,z],[-x,h,z],UP);f([-x,0,z],[x,0,z],[x,h,z],[-x,h,z],[0,0,1]);f([-x,0,-z],[x,0,-z],[x,h,-z],[-x,h,-z],[0,0,-1]);f([x,0,-z],[x,0,z],[x,h,z],[x,h,-z],[1,0,0]);f([-x,0,-z],[-x,0,z],[-x,h,z],[-x,h,-z],[-1,0,0]);return mesh(v,ix)};
-const boxM=(x0,y0,z0,x1,y1,z1)=>{const v=[],ix=[];const f=(q,n)=>{const k=v.length/10;for(const p of q)v.push(...p,...n,0,0,0,0);ix.push(k,k+1,k+2,k,k+2,k+3)},a=[x0,y0,z0],b=[x1,y1,z1];for(let i=0;i<3;i++){const j=(i+1)%3,l=(i+2)%3;for(const s of[0,1]){const P=(t,u)=>{const q=[0,0,0];q[i]=(s?b:a)[i];q[j]=(t?b:a)[j];q[l]=(u?b:a)[l];return q},n=[0,0,0];n[i]=s?1:-1;f([P(0,0),P(1,0),P(1,1),P(0,1)],n)}}return mesh(v,ix)};
-const M_POLE=boxM(-.03,0,-.03,.03,1.15,.03),M_PEN=(()=>{const v=[],ix=[];for(const s of[1,-1]){const k=v.length/10;for(const q of[[0,.34,s*.02],[0,0,s*.02],[.46,.17,s*.02]])v.push(...q,0,0,s,0,0,0,0);ix.push(k,k+1,k+2)}for(const[a,b]of[[[0,.34],[.46,.17]],[[.46,.17],[0,0]]]){const k=v.length/10,n=norm([b[1]-a[1],a[0]-b[0],0]).map(x=>-x);for(const[q,z]of[[a,.02],[a,-.02],[b,-.02],[b,.02]])v.push(q[0],q[1],z,...n,0,0,0,0);ix.push(k,k+1,k+2,k,k+2,k+3)}return mesh(v,ix)})();
+// несколько коробок одной сеткой
+const boxesM=L=>{const v=[],ix=[];for(const[x0,y0,z0,x1,y1,z1]of L)for(let i=0;i<3;i++){const a=[x0,y0,z0],b=[x1,y1,z1],j=(i+1)%3,l=(i+2)%3;for(const s of[0,1]){const P=(t,u)=>{const q=[0,0,0];q[i]=(s?b:a)[i];q[j]=(t?b:a)[j];q[l]=(u?b:a)[l];return q},n=[0,0,0];n[i]=s?1:-1;const k=v.length/10;for(const p of[P(0,0),P(1,0),P(1,1),P(0,1)])v.push(...p,...n,0,0,0,0);ix.push(k,k+1,k+2,k,k+2,k+3)}}return mesh(v,ix)};
+const M_POLE=boxesM([[-.03,0,-.03,.03,1.15,.03]]),M_PEN=(()=>{const v=[],ix=[];for(const s of[1,-1]){const k=v.length/10;for(const q of[[0,.34,s*.02],[0,0,s*.02],[.46,.17,s*.02]])v.push(...q,0,0,s,0,0,0,0);ix.push(k,k+1,k+2)}for(const[a,b]of[[[0,.34],[.46,.17]],[[.46,.17],[0,0]]]){const k=v.length/10,n=norm([b[1]-a[1],a[0]-b[0],0]).map(x=>-x);for(const[q,z]of[[a,.02],[a,-.02],[b,-.02],[b,.02]])v.push(q[0],q[1],z,...n,0,0,0,0);ix.push(k,k+1,k+2,k,k+2,k+3)}return mesh(v,ix)})();
+// дверь: два косяка, притолока и порог. Проём: лист, который рисуется поверх со светом
+const FRW=.12,M_FRAME=boxesM([[-DRW-FRW,0,-.09,-DRW,DRH,.09],[DRW,0,-.09,DRW+FRW,DRH,.09],[-DRW-FRW,DRH,-.09,DRW+FRW,DRH+FRW,.09],[-DRW,0,-.05,DRW,.025,.05]]),M_DOOR=mesh([-DRW,0,0,0,0,1,0,0,0,0,DRW,0,0,0,0,1,0,0,0,0,DRW,DRH,0,0,0,1,0,0,0,0,-DRW,DRH,0,0,0,1,0,0,0,0],[0,1,2,0,2,3]);
+// трамплин: доска с осью на дальнем конце, две витые пружины по бокам, основание. Высота пружины в сетке COH, дальше её тянет матрица
+const COH=.55,COX=.72,COR=.21,COT=.050,COZ=SBL-.15,SPRW=COX+.28,M_BOARD=boxesM([[-SBW,-.07,0,SBW,0,SBL],[-COX-.06,-.14,COZ-.055,COX+.06,-.05,COZ+.055]]),M_BASE=boxesM([[-COX-.28,0,-.28,COX+.28,.035,.28],[-SBW+.06,0,-COZ,-SBW+.18,.03,-.28],[SBW-.18,0,-COZ,SBW-.06,.03,-.28]]);
+const M_COIL=(()=>{const v=[],ix=[],R=COR,r=COT,N=3,A=18,B=7,n=N*A+A;for(let i=0;i<=n;i++){const f=(i-A/2)/A*TAU,h=clamp((i-A/2)/(N*A),0,1)*(COH-2*r)+r,c=[Math.cos(f),0,Math.sin(f)];for(let j=0;j<=B;j++){const t=j/B*TAU,m=[c[0]*Math.cos(t),Math.sin(t),c[2]*Math.cos(t)];v.push(c[0]*R+m[0]*r,h+m[1]*r,c[2]*R+m[2]*r,...m,0,0,0,0);if(i<n&&j<B){const k=i*(B+1)+j;ix.push(k,k+1,k+B+1,k+1,k+B+2,k+B+1)}}}return mesh(v,ix)})();
 const M_DISC=discMesh(.5,.05),M_BTN=discMesh(.36,.12);const GATE=['#ffc53a','#b58cff','#9be23a','#5fe0ff','#ff9ecb'].map(hex),PORT=['#ffffff','#1fb8ff','#ff4fa0','#7ddc2e','#ffd02e','#a06bff','#ff7a2b'].map(hex),TRAP=hex('#ff2f3f'),MOVE=hex('#ff8a2b');
 const M_SPH=sphereMesh(),M_PINS=SHAPES.map(pinMesh),VAO0=gl.createVertexArray();
 
@@ -282,10 +305,11 @@ function render(F){resize();const p0=pal[F.hall],p=F.skin?{...p0,...F.skin}:p0,w
   gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(0,0,w,h);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.depthMask(false);use('bg');const as=[w/Math.min(w,h),h/Math.min(w,h)];set({uB0:p.b0,uB1:p.b1,uDs:p.ds,uAs:as,uPx:[Math.sin(az)*.9,(el-.6)*-.9],uNight:p.night,uT:F.T,uKb:p.bg2});gl.bindVertexArray(VAO0);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
   gl.activeTexture(gl.TEXTURE0);use('lane');gl.bindTexture(gl.TEXTURE_2D,wt);set({...cam,uM:ID3,uTx:0,uInk:p.ink,uGl:p.gl,uP0:p.p0,uP1:p.p1,uW0:p.w[0],uW1:p.w[1],uW2:p.w[2],uKd:p.k,uEd:p.ed,uGls:p.gls,uBc:p.bk===2||p.bk===5||p.bk===7?p.ball[0]:p.ball[1]});
-  set({uPc:p.d0,uPt:p.d1});for(const l of F.lanes){set({uO:l.off||ZERO,uGc:l.gc||ZERO,uLit:l.lit,uWr:l.wr||0,uSeed:l.seed,uDim:l.dim,uSt:l.st,uMk:l.mk,uPad:l.pad,uBall:l.ball||ZERO,uBr:l.ball?BR:0,uK:l.pins?l.pins.length:0});if(l.pins&&l.pins.length)set({uA:l.pins.flatMap(q=>q.a),uB:l.pins.flatMap(q=>q.b)});draw(l.m)}
+  set({uPc:p.d0,uPt:p.d1});for(const l of F.lanes){set({uO:l.off||ZERO,uGc:l.gc||ZERO,uLit:l.lit,uWr:l.wr||0,uSeed:l.seed,uDim:l.dim,uSt:l.st,uMk:l.mk,uPad:l.pad,uBall:l.ball||ZERO,uBr:l.ball?BR:0,uK:l.pins?l.pins.length:0});if(l.pins&&l.pins.length)set({uA:l.pins.flatMap(q=>q.a),uB:l.pins.flatMap(q=>q.b)});const dl=l.dl||[];set({uNd:dl.length});if(dl.length)set({uDp:dl.flatMap(q=>q.p),uDh:dl.flatMap(q=>q.h),uDc:dl.flatMap(q=>q.c)});draw(l.m)}
   if(F.els&&F.els.length){use('el');set(cam);for(const e of F.els){set({uM:e.rot,uO:e.x,uKe:e.k,uC1:e.c1||p.gl,uC2:e.c2||p.eb,uOn:e.on,uSz:e.sz||[1,1],uBall:F.ball?F.ball.p:ZERO,uBr:F.ball?BR:0});draw(e.m)}}
   if(F.pins.length){gl.enable(gl.DEPTH_TEST);use('pin');set({...cam,uPk:p.pk,uCl:p.pin,uSp:p.st,uLn:p.ln});for(const q of F.pins){set({uM:q.m,uO:q.x,uGh:q.gh||0});draw(M_PINS[p.pm])}}
-  if(F.ball){use('ball');set({...cam,uBk:p.bk,uM:F.ball.m,uO:F.ball.x,uB0:p.ball[0],uB1:p.ball[1],uB2:p.ball[2],uLn:p.ln,uAir:F.ball.air});draw(M_SPH)}
+  if(F.ball){use('ball');set({...cam,uBk:p.bk,uM:F.ball.m,uO:F.ball.x,uB0:p.ball[0],uB1:p.ball[1],uB2:p.ball[2],uLn:p.ln,uAir:F.ball.air,uCp:F.ball.cp||[0,0,0,-1]});draw(M_SPH);if(F.ghost){set({uO:F.ghost.x,uCp:F.ghost.cp});draw(M_SPH)}}
+  if(F.doors&&F.doors.length){use('dr');set(cam);gl.enable(gl.BLEND);gl.blendColor(0,0,0,1.-.45*p.night);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const e of F.doors){set({uM:e.rot,uO:e.x,uC1:e.c1,uOn:e.on,uDi:e.di});draw(M_DOOR)}gl.depthMask(true);gl.disable(gl.BLEND)}
   if(F.pts.length){use('pt');set({...cam,uPxu:ppu});gl.bindVertexArray(PTV);gl.bindBuffer(gl.ARRAY_BUFFER,PTB);const n=Math.min(1000,F.pts.length/8|0);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(F.pts.slice(0,n*8)));gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.POINTS,0,n-(F.ring?1:0));if(F.ring){gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.POINTS,n-1,1);gl.enable(gl.DEPTH_TEST)}gl.depthMask(true);gl.disable(gl.BLEND)}
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,RT.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RT.s.b);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(VAO0);const pass=(n,dst,src,o)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.b:null);gl.viewport(0,0,dst?dst.w:w,dst?dst.h:h);use(n);gl.bindTexture(gl.TEXTURE_2D,src.t);set({uTx:0,...o});gl.drawArrays(gl.TRIANGLES,0,3)};
